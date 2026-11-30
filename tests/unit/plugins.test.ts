@@ -303,16 +303,17 @@ describe('Plugin System', () => {
     });
 
     describe('compressPlugin', () => {
-      it('should decode common URL encodings', () => {
+      it('should un-escape only characters that keep the query meaning', () => {
         const tests = [
-          ['foo%20bar', 'foo bar'],
-          ['foo%2520bar', 'foo bar'],
-          ['foo+bar', 'foo bar'],
+          ['foo%20bar', 'foo+bar'],
+          ['foo%2520bar', 'foo%2520bar'],
+          ['foo+bar', 'foo+bar'],
           ['path%2Fto%2Ffile', 'path/to/file'],
           ['key%3Avalue', 'key:value'],
-          ['a%3Db', 'a=b'],
-          ['foo%26bar', 'foo&bar'],
-          ['query%3Ftest', 'query?test']
+          ['a%3Db', 'a%3Db'],
+          ['foo%26bar', 'foo%26bar'],
+          ['query%3Ftest', 'query?test'],
+          ['me%40example.com', 'me@example.com']
         ];
 
         for (const [input, expected] of tests) {

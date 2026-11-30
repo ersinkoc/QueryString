@@ -28,7 +28,8 @@ describe('Encoding utilities', () => {
     it('should allow brackets when specified', () => {
       expect(encode('hello[world]')).toBe('hello%5Bworld%5D');
       expect(encode('hello[world]', 'RFC3986', true)).toBe('hello[world]');
-      expect(encode('hello[world]', 'RFC1738', true)).toBe('hello%5Bworld%5D'); // RFC1738 uses encodeURIComponent, doesn't respect allowBrackets
+      expect(encode('hello[world]', 'RFC1738', true)).toBe('hello[world]');
+      expect(encode('hello[world]', 'RFC1738')).toBe('hello%5Bworld%5D');
     });
 
     it('should not encode safe characters', () => {
@@ -54,9 +55,13 @@ describe('Encoding utilities', () => {
       expect(encode('\uD83D\uDE00')).toBe('%F0%9F%98%80'); // emoji
     });
 
-    it('should handle invalid UTF-8 surrogate pairs', () => {
-      // This tests the "Invalid UTF-8" error case
-      expect(() => encode('\uD83D')).toThrow('Invalid UTF-8');
+    it('should encode lone surrogates as U+FFFD instead of throwing or corrupting the next char', () => {
+      expect(encode('\uD83D')).toBe('%EF%BF%BD');
+      expect(encode('\uD800x')).toBe('%EF%BF%BDx');
+      expect(encode('\uDC00x')).toBe('%EF%BF%BDx');
+      expect(encode('a\uD83D\uDE00b')).toBe('a%F0%9F%98%80b');
+      // Same bytes as URLSearchParams
+      expect(encode('\uD800x')).toBe(new URLSearchParams({ a: '\uD800x' }).toString().slice(2));
     });
   });
 
@@ -155,8 +160,10 @@ describe('Encoding utilities', () => {
       expect(interpretNumericEntities('&#72;&#101;&#108;&#108;&#111;')).toBe('Hello');
     });
 
-    it('should ignore entities above 0xFFFF', () => {
-      expect(interpretNumericEntities('hello&#65536;world')).toBe('helloworld');
+    it('should decode entities above 0xFFFF and keep out-of-range ones', () => {
+      expect(interpretNumericEntities('hello&#65536;world')).toBe('hello\u{10000}world');
+      expect(interpretNumericEntities('&#128512;')).toBe('😀');
+      expect(interpretNumericEntities('&#1114112;')).toBe('&#1114112;');
     });
 
     it('should ignore malformed entities', () => {

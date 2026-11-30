@@ -1,17 +1,21 @@
 import { SecurityOptions, ParsedQuery, ParseOptions } from './types';
 import { getDepth, hasOwn } from './utils/object';
+import { parse } from './parser';
 
+// Every pattern must run in linear time: these are applied to untrusted input. Patterns such as
+// `<script[^>]*>.*?<\/script>` or `on\w+\s*=` backtrack quadratically on inputs like
+// '<script'.repeat(n) or 'on'.repeat(n).
 const XSS_PATTERNS = [
-  /<script[^>]*>.*?<\/script>/gi,
-  /<iframe[^>]*>.*?<\/iframe>/gi,
-  /javascript:/gi,
-  /on\w+\s*=/gi,
-  /<embed[^>]*>/gi,
-  /<object[^>]*>/gi,
-  /<link[^>]*>/gi,
-  /<style[^>]*>.*?<\/style>/gi,
-  /vbscript:/gi,
-  /data:[^,]*,/gi,
+  /<script\b/i,
+  /<iframe\b/i,
+  /javascript:/i,
+  /\bon\w+\s*=/i,
+  /<embed\b/i,
+  /<object\b/i,
+  /<link\b/i,
+  /<style\b/i,
+  /vbscript:/i,
+  /data:[^,]{0,256},/i,
 ];
 
 const SQL_INJECTION_PATTERNS = [
@@ -27,23 +31,23 @@ export function sanitizeInput(input: string, options: { aggressive?: boolean } =
 
   let sanitized = input;
 
-  // Extract content from script tags
-  sanitized = sanitized.replace(/<script[^>]*>(.*?)<\/script>/gi, '$1');
-  
-  // Remove other dangerous tags completely
-  sanitized = sanitized.replace(/<iframe[^>]*>.*?<\/iframe>/gi, '');
-  sanitized = sanitized.replace(/<embed[^>]*>/gi, '');
-  sanitized = sanitized.replace(/<object[^>]*>/gi, '');
-  sanitized = sanitized.replace(/<link[^>]*>/gi, '');
-  sanitized = sanitized.replace(/<style[^>]*>.*?<\/style>/gi, '');
-  
+  // Remove script tags but keep their text (it is HTML-escaped below).
+  sanitized = sanitized.replace(/<\/?script\b[^<>]*>/gi, '');
+
+  // Remove other dangerous elements completely
+  sanitized = removeElements(sanitized, 'iframe');
+  sanitized = removeElements(sanitized, 'style');
+  sanitized = sanitized.replace(/<embed\b[^<>]*>/gi, '');
+  sanitized = sanitized.replace(/<object\b[^<>]*>/gi, '');
+  sanitized = sanitized.replace(/<link\b[^<>]*>/gi, '');
+
   // Remove javascript: and vbscript: prefixes
   sanitized = sanitized.replace(/javascript:/gi, '');
   sanitized = sanitized.replace(/vbscript:/gi, '');
   sanitized = sanitized.replace(/data:text\/html/gi, '');
-  
+
   // Remove event handlers and their values completely
-  sanitized = sanitized.replace(/on\w+\s*=\s*[^>\s]*/gi, '');
+  sanitized = sanitized.replace(/\bon\w+\s*=\s*[^>\s]*/gi, '');
 
   if (options.aggressive) {
     for (const pattern of SQL_INJECTION_PATTERNS) {
@@ -59,6 +63,30 @@ export function sanitizeInput(input: string, options: { aggressive?: boolean } =
     .replace(/\//g, '&#x2F;');
 
   return sanitized;
+}
+
+/** Removes `<tag ...>...</tag>` elements (case-insensitive) in linear time. */
+function removeElements(input: string, tag: string): string {
+  const lower = input.toLowerCase();
+  const open = `<${tag}`;
+  const close = `</${tag}>`;
+  let out = '';
+  let pos = 0;
+  for (;;) {
+    let start = lower.indexOf(open, pos);
+    // Require a tag boundary after the name (`<iframe>` / `<iframe ...`, not `<iframes`).
+    while (start !== -1 && /[a-z0-9]/.test(lower.charAt(start + open.length))) {
+      start = lower.indexOf(open, start + 1);
+    }
+    if (start === -1) break;
+    const openEnd = lower.indexOf('>', start);
+    if (openEnd === -1) break;
+    const end = lower.indexOf(close, openEnd);
+    if (end === -1) break;
+    out += input.slice(pos, start);
+    pos = end + close.length;
+  }
+  return out + input.slice(pos);
 }
 
 export function validateSecurity(
@@ -198,8 +226,6 @@ function containsXSS(str: string): boolean {
   }
 
   for (const pattern of XSS_PATTERNS) {
-    // Reset regex state to avoid global flag issues
-    pattern.lastIndex = 0;
     if (pattern.test(str)) {
       return true;
     }
@@ -247,11 +273,35 @@ function sanitizeObjectData(obj: unknown): unknown {
 }
 
 
+type Parser = (input: string, options?: ParseOptions) => ParsedQuery;
+
+/**
+ * Creates a parser that validates its result. Call it as `createSecureParser(options)` (uses the
+ * built-in `parse`, like `querystring.createSecureParser(options)`) or
+ * `createSecureParser(baseParser, options)` to wrap another parser.
+ */
+export function createSecureParser(securityOptions?: SecurityOptions): Parser;
+export function createSecureParser(baseParser: Parser, securityOptions?: SecurityOptions): Parser;
 export function createSecureParser(
-  baseParser: (input: string, options?: ParseOptions) => ParsedQuery,
-  securityOptions: SecurityOptions = {}
-): (input: string, options?: ParseOptions) => ParsedQuery {
+  parserOrOptions?: Parser | SecurityOptions,
+  maybeOptions: SecurityOptions = {}
+): Parser {
+  const baseParser: Parser = typeof parserOrOptions === 'function' ? parserOrOptions : parse;
+  const securityOptions: SecurityOptions =
+    typeof parserOrOptions === 'function' ? maybeOptions : parserOrOptions ?? {};
   return function secureParser(input: string, options?: ParseOptions): ParsedQuery {
+    // The parser silently drops `__proto__` (and Object.prototype names such as `constructor`)
+    // segments, so look for them in the raw keys to report the attempt instead of hiding it.
+    // With `sanitize: true` such keys are dropped silently, as before.
+    if (
+      !securityOptions.allowPrototypes &&
+      !securityOptions.sanitize &&
+      typeof input === 'string' &&
+      hasDangerousKey(input, options)
+    ) {
+      throw new Error('Security validation failed: Prototype pollution detected');
+    }
+
     let result = baseParser(input, options);
     
     if (securityOptions.sanitize) {
@@ -266,4 +316,23 @@ export function createSecureParser(
 
     return result;
   };
+}
+const DANGEROUS_SEGMENT = /(?:^|[[\].])(?:__proto__|constructor|prototype)(?:$|[[\].])/;
+
+function hasDangerousKey(input: string, options?: ParseOptions): boolean {
+  const delimiter = options?.delimiter ?? '&';
+  for (const pair of input.split(delimiter)) {
+    const equalIndex = pair.indexOf('=');
+    const rawKey = equalIndex === -1 ? pair : pair.slice(0, equalIndex);
+    let key = rawKey;
+    try {
+      key = decodeURIComponent(rawKey.replace(/\+/g, ' '));
+    } catch {
+      // keep the raw key
+    }
+    if (DANGEROUS_SEGMENT.test(key)) {
+      return true;
+    }
+  }
+  return false;
 }

@@ -254,7 +254,8 @@ describe('Integration Tests', () => {
       expect(querystring.QueryBuilder).toBe(QueryBuilder);
       expect(querystring.q).toBe(q);
       expect(querystring.schema).toBe(schema);
-      expect(querystring.version).toBe('1.0.0');
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      expect(querystring.version).toBe(require('../../package.json').version);
     });
   });
 

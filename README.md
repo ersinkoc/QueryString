@@ -5,21 +5,21 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue.svg)](https://www.typescriptlang.org/)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-green.svg)]()
 
-High-performance, type-safe query string parser and stringifier with zero dependencies. Built from the ground up to surpass existing solutions in performance, security, and developer experience.
+Fast, type-safe query string parser and stringifier with zero runtime dependencies, with `qs`-compatible nesting rules and safe defaults for untrusted input.
 
 ## Features
 
-- 🚀 **Blazing Fast** - 2x faster than popular alternatives
-- 🔒 **Security First** - Built-in XSS and prototype pollution protection
+- 🚀 **Fast** - see [Performance](#performance)
+- 🔒 **Safe defaults** - prototype pollution protection and DoS limits (`parameterLimit`, `depth`, `arrayLimit`)
 - 📦 **Zero Dependencies** - No external runtime dependencies
 - 🎯 **Full TypeScript Support** - Complete type definitions with generics
 - 🔧 **Flexible Array Formats** - Multiple array serialization options
 - 🏗️ **QueryBuilder API** - Fluent interface for building queries
 - 📐 **Schema Validation** - Runtime type validation with detailed errors
 - 🔌 **Plugin System** - Extensible architecture
-- 🛡️ **Security Features** - DoS protection, input sanitization
-- 📋 **100% Test Coverage** - Comprehensive test suite
-- 🎨 **Multiple Formats** - CommonJS and ESM support
+- 🛡️ **Security Helpers** - secure parser, best-effort input sanitization
+- 📋 **Well tested** - unit, property-based and `qs`/`URLSearchParams` comparison tests
+- 🎨 **Multiple Formats** - CommonJS and ESM builds with TypeScript declarations for both
 
 ## Installation
 
@@ -66,14 +66,22 @@ querystring.parse(query: string, options?: ParseOptions): ParsedQuery
 #### ParseOptions
 
 - `delimiter` (string): Delimiter to use (default: '&')
-- `depth` (number): Maximum object depth (default: 5)
+- `depth` (number): Maximum nesting depth (default: 5). Segments beyond it are kept as one literal key, as in `qs`: `a[b][c][d][e][f][g]=x` → `{ a: { b: { c: { d: { e: { f: { '[g]': 'x' } } } } } } }`
 - `arrayFormat` (string): How to parse arrays (default: 'repeat')
+- `arrayLimit` (number): Indices below this build arrays; `a[20]=x` and larger indices become object keys, so `a[999999999]=1` cannot create a huge sparse array (default: 20)
+- `parameterLimit` (number): Maximum number of `&`-separated parts; more throws `Parameter limit exceeded` (default: 1000)
 - `parseNumbers` (boolean): Parse numeric values (default: false)
 - `parseBooleans` (boolean): Parse boolean values (default: false)
 - `parseDates` (boolean): Parse ISO date strings (default: false)
-- `allowDots` (boolean): Enable dot notation (default: false)
-- `decode` (boolean): Decode values (default: true)
-- `charset` ('utf-8' | 'iso-8859-1'): Character encoding
+- `allowDots` (boolean): Enable dot notation in addition to brackets (default: false)
+- `allowPrototypes` (boolean): Keep keys named like `Object.prototype` members (`toString`, `hasOwnProperty`, `constructor`, ...). By default they are dropped, as in `qs`. `__proto__` is always dropped (default: false)
+- `plainObjects` (boolean): Build objects with a `null` prototype (default: false)
+- `allowSparse` (boolean): Keep holes in arrays such as `a[1]=x` (default: false, arrays are compacted)
+- `strictNullHandling` (boolean): `a` (no `=`) parses to `null` instead of `''` (default: false)
+- `duplicates` ('combine' | 'first' | 'last'): What to do with repeated keys (default: 'combine')
+- `decode` (boolean): Decode values (default: true). `+` is a space; malformed escapes such as `%`, `%zz` or invalid UTF-8 are kept as written and never throw
+- `charset` ('utf-8' | 'iso-8859-1'): Character encoding (default: 'utf-8')
+- `charsetSentinel` (boolean): Detect the charset from a leading `utf8=✓` parameter and drop it (default: false)
 
 #### Examples
 
@@ -109,15 +117,17 @@ querystring.stringify(obj: object, options?: StringifyOptions): string
 - `delimiter` (string): Delimiter to use (default: '&')
 - `encode` (boolean): Encode values (default: true)
 - `encodeValuesOnly` (boolean): Only encode values, not keys
-- `arrayFormat` (string): How to stringify arrays
-- `indices` (boolean): Include array indices
+- `arrayFormat` (string): How to stringify arrays (default: 'repeat'). Arrays that contain objects or arrays are always written with indices (`a[0][b]=1`) so they parse back
+- `indices` (boolean): `true` selects the `indices` format when no `arrayFormat` is given
 - `sort` (boolean | function): Sort keys
 - `filter` (array | function): Filter keys
-- `skipNulls` (boolean): Skip null values
+- `skipNulls` (boolean): Skip `null` and `undefined` values (otherwise they are written as `key=`)
+- `strictNullHandling` (boolean): Write `null` as a bare `key`
 - `addQueryPrefix` (boolean): Add '?' prefix
 - `allowDots` (boolean): Use dot notation
 - `charset` ('utf-8' | 'iso-8859-1'): Character encoding
-- `format` ('RFC1738' | 'RFC3986'): URI encoding format
+- `format` ('RFC1738' | 'RFC3986'): URI encoding format (default: 'RFC3986', spaces as `%20`; RFC1738 writes spaces as `+`). Keys and values, including array items, are always percent-encoded unless `encode: false`
+- `serializeDate` (function): How to write `Date` values (default: `toISOString()`)
 
 #### Examples
 
@@ -208,7 +218,7 @@ const searchSchema = schema({
 });
 
 // Parse and validate
-const query = querystring.parse(req.url);
+const { query } = querystring.parseUrl(req.url);
 const validated = searchSchema.parse(query);
 // Throws detailed errors if validation fails
 
@@ -261,8 +271,11 @@ querystring.stringify(obj, {
   arrayFormatSeparator: '|'
 });
 
-// json: items=["a","b","c"]
+// json: items=%5B%22a%22%2C%22b%22%2C%22c%22%5D (items=["a","b","c"], encoded)
 querystring.stringify(obj, { arrayFormat: 'json' });
+
+// Parse with the same arrayFormat to read the arrays back
+querystring.parse('items=a,b,c', { arrayFormat: 'comma' }); // { items: ['a', 'b', 'c'] }
 ```
 
 ## Plugin System
@@ -303,7 +316,7 @@ const result = querystring.stringify(
 - `lowercaseKeysPlugin` - Convert keys to lowercase
 - `filterEmptyPlugin` - Remove empty values
 - `base64Plugin` - Base64 encode/decode
-- `compressPlugin` - URL compression
+- `compressPlugin` - Shorter URLs: leaves `/ : ? @` unescaped and writes spaces as `+` (the output still parses back to the same data)
 - `normalizePlugin` - Type normalization
 
 ## Security Features
@@ -333,49 +346,22 @@ try {
 
 - `maxKeys` - Maximum number of keys (DoS protection)
 - `maxDepth` - Maximum object depth
-- `allowPrototypes` - Allow __proto__, constructor, prototype keys
-- `sanitize` - Enable XSS sanitization
+- `allowPrototypes` - Allow __proto__, constructor, prototype keys. When `false` (and `sanitize` is off) input that uses them is rejected
+- `sanitize` - Strip common XSS patterns and HTML-escape values
 
-## CLI Usage
-
-Command-line interface for quick operations:
-
-```bash
-# Install globally
-npm install -g @oxog/querystring
-
-# Parse a query string
-querystring parse "name=John&age=30"
-
-# Stringify JSON
-querystring stringify '{"name":"John","age":30}'
-
-# Convert between formats
-querystring convert brackets "items=1&items=2" --format comma
-# Output: items=1,2
-
-# Validate against schema
-querystring validate 'q.object().shape({name: q.string()})' "name=John"
-
-# Read from stdin
-echo "foo=bar" | querystring parse --from-stdin
-```
+`parse()` itself never writes to `Object.prototype` or changes the prototype of the objects it returns,
+whatever the options. `sanitizeInput()` / `detectXSS()` are best-effort pattern filters, not a complete
+XSS defence: always escape values for the context you output them in (HTML, attributes, SQL, ...).
 
 ## Performance
 
-Benchmarked against popular alternatives:
-
-| Operation | @oxog/querystring | qs | query-string |
-|-----------|-------------------|-------|--------------|
-| Parse (simple) | 1.00x | 0.45x | 0.62x |
-| Parse (complex) | 1.00x | 0.38x | 0.55x |
-| Stringify (simple) | 1.00x | 0.52x | 0.71x |
-| Stringify (complex) | 1.00x | 0.41x | 0.63x |
+A quick local comparison with `qs` 6.17 on Node 24 (mixed flat/nested query, 200k iterations) measured
+`parse` about 1.5x and `stringify` about 1.4x faster. Results depend on input and runtime; measure with your own data.
 
 Run benchmarks locally:
 
 ```bash
-npm run benchmark
+npm run build && npm run benchmark   # measures this package only
 ```
 
 ## Migration Guides
@@ -409,30 +395,26 @@ const parsed = querystring.parse('?foo=bar', {
 
 ## TypeScript
 
-Full TypeScript support with generics:
+`parse()` returns `ParsedQuery` (values are strings, arrays and nested objects unless type coercion is
+enabled). To get typed, validated data, run the result through a schema:
 
 ```typescript
-interface SearchParams {
-  q: string;
-  page: number;
-  filters?: {
-    category: string;
-    price: { min: number; max: number };
-  };
-}
+import querystring, { q, schema } from '@oxog/querystring';
 
-// Type-safe parsing
-const params = querystring.parse<SearchParams>(url);
-params.q // string
-params.page // number
-params.filters?.category // string | undefined
+const searchParams = schema({
+  q: q.string(),
+  page: q.number().default(1),
+  filters: q.object().shape({
+    category: q.string(),
+  }).optional(),
+});
 
-// Type-safe builder
-const builder = new QueryBuilder<SearchParams>();
-builder.add('q', 'search term');
-builder.add('page', 1);
-// TypeScript ensures type safety
+const params = searchParams.parse(querystring.parse('q=shoes&page=2&filters[category]=sport'));
+params.q; // 'shoes'
+params.page; // 2
 ```
+
+Both the ESM (`import`) and CommonJS (`require`) entry points ship their own type declarations.
 
 ## Contributing
 

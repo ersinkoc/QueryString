@@ -33,11 +33,12 @@ function parse(input: string, options?: ParseOptions): ParsedQuery
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `delimiter` | string | '&' | Character to split pairs |
-| `depth` | number | 5 | Maximum depth for nested objects |
+| `depth` | number | 5 | Maximum nesting depth; deeper segments are kept as one literal key (qs semantics) |
+| `arrayLimit` | number | 20 | Indices below this build arrays; larger indices become object keys |
 | `arrayFormat` | ArrayFormat | 'repeat' | Array parsing format |
 | `arrayFormatSeparator` | string | ',' | Separator for 'separator' format |
 | `decode` | boolean | true | Decode URL-encoded values |
-| `decoder` | function | decodeURIComponent | Custom decoder function |
+| `decoder` | function | built-in | Custom decoder `(str, defaultDecoder, charset) => string` |
 | `charset` | 'utf-8' \| 'iso-8859-1' | 'utf-8' | Character encoding |
 | `charsetSentinel` | boolean | false | Look for charset sentinel |
 | `interpretNumericEntities` | boolean | false | Interpret numeric HTML entities |
@@ -45,11 +46,11 @@ function parse(input: string, options?: ParseOptions): ParsedQuery
 | `parseArrays` | boolean | true | Parse array values |
 | `allowDots` | boolean | false | Allow dot notation |
 | `plainObjects` | boolean | false | Create plain objects without prototype |
-| `allowPrototypes` | boolean | false | Allow prototype properties |
-| `allowSparse` | boolean | false | Allow sparse arrays |
+| `allowPrototypes` | boolean | false | Keep keys named like Object.prototype members (`toString`, `constructor`, ...); `__proto__` is always dropped |
+| `allowSparse` | boolean | false | Keep holes in arrays (otherwise arrays are compacted) |
 | `strictNullHandling` | boolean | false | Differentiate null from empty string |
-| `comma` | boolean | false | Parse comma-separated values |
-| `commaRoundTrip` | boolean | false | Preserve comma encoding |
+| `comma` | boolean | false | Same as `arrayFormat: 'comma'` when no `arrayFormat` is given |
+| `commaRoundTrip` | boolean | false | No effect on parsing (see StringifyOptions) |
 | `ignoreQueryPrefix` | boolean | false | Ignore leading '?' |
 | `duplicates` | 'combine' \| 'first' \| 'last' | 'combine' | How to handle duplicate keys |
 | `parseNumbers` | boolean | false | Parse numeric strings to numbers |
@@ -120,21 +121,21 @@ function stringify(obj: unknown, options?: StringifyOptions): string
 | `strictNullHandling` | boolean | false | Encode null as bare key |
 | `skipNulls` | boolean | false | Skip null and undefined values |
 | `encode` | boolean | true | URL-encode values |
-| `encoder` | function | encodeURIComponent | Custom encoder function |
-| `filter` | array \| function | - | Filter keys to include |
-| `arrayFormat` | ArrayFormat | 'repeat' | Array stringification format |
+| `encoder` | function | built-in | Custom encoder `(str, defaultEncoder, charset, 'key' \| 'value') => string`, applied to keys, values and array items |
+| `filter` | array \| function | - | Array: top-level keys to include. Function `(prefix, value)`: its return value is written; `undefined` skips the key |
+| `arrayFormat` | ArrayFormat | 'repeat' | Array stringification format; arrays containing objects/arrays always use indices |
 | `arrayFormatSeparator` | string | ',' | Separator for 'separator' format |
-| `indices` | boolean | false | Include array indices |
+| `indices` | boolean | false | `true` selects the 'indices' format when no `arrayFormat` is given |
 | `sort` | boolean \| function | false | Sort keys |
 | `serializeDate` | function | toISOString | Date serialization function |
 | `format` | 'RFC1738' \| 'RFC3986' | 'RFC3986' | URI encoding standard |
 | `encodeValuesOnly` | boolean | false | Only encode values, not keys |
 | `addQueryPrefix` | boolean | false | Add '?' prefix |
 | `allowDots` | boolean | false | Use dot notation |
-| `charset` | 'utf-8' \| 'iso-8859-1' | 'utf-8' | Character encoding |
+| `charset` | 'utf-8' \| 'iso-8859-1' | 'utf-8' | Character encoding (iso-8859-1 writes other characters as `&#N;` entities) |
 | `charsetSentinel` | boolean | false | Add charset sentinel |
-| `commaRoundTrip` | boolean | false | Special comma handling |
-| `comma` | boolean | false | Join arrays with commas |
+| `commaRoundTrip` | boolean | false | With the comma format, write single-element arrays as `a[]=x` so they parse back as arrays |
+| `comma` | boolean | false | Same as `arrayFormat: 'comma'` when no `arrayFormat` is given |
 
 #### Examples
 

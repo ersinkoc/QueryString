@@ -1,4 +1,5 @@
 import { QueryStringPlugin, ParseOptions, StringifyOptions, ParsedQuery } from './types';
+import { setOwn } from './utils/object';
 
 interface GlobalWithEncoding {
   btoa?: (str: string) => string;
@@ -124,7 +125,7 @@ export const sortKeysPlugin = createPlugin({
     const keys = Object.keys(obj).sort();
     
     for (const key of keys) {
-      sorted[key] = obj[key];
+      setOwn(sorted, key, obj[key]);
     }
     
     return sorted;
@@ -137,7 +138,11 @@ export const lowercaseKeysPlugin = createPlugin({
     const transformed: ParsedQuery = {};
     
     for (const [key, value] of Object.entries(result)) {
-      transformed[key.toLowerCase()] = value;
+      const lower = key.toLowerCase();
+      // `__PROTO__` would become `__proto__`, which the parser never produces; drop it.
+      if (lower !== '__proto__') {
+        transformed[lower] = value;
+      }
     }
     
     return transformed;
@@ -146,7 +151,11 @@ export const lowercaseKeysPlugin = createPlugin({
     const transformed: ParsedQuery = {};
     
     for (const [key, value] of Object.entries(obj)) {
-      transformed[key.toLowerCase()] = value;
+      const lower = key.toLowerCase();
+      // `__PROTO__` would become `__proto__`, which the parser never produces; drop it.
+      if (lower !== '__proto__') {
+        transformed[lower] = value;
+      }
     }
     
     return transformed;
@@ -209,16 +218,20 @@ export const base64Plugin = createPlugin({
   },
 });
 
+/**
+ * Shortens a stringified query by un-escaping characters that are allowed verbatim inside a query
+ * component (`/ : ? @`) and writing spaces as `+`. Escapes that carry meaning for the parser
+ * (`%26` = `&`, `%3D` = `=`, `%2B` = `+`, `%25` = `%`) are kept, so the result parses back to the same data.
+ */
 export const compressPlugin = createPlugin({
   name: 'compress',
   afterStringify: (result: string): string => {
     return result
-      .replace(/(%20|%2520|\+)/g, ' ')
-      .replace(/%2F/g, '/')
-      .replace(/%3A/g, ':')
-      .replace(/%3D/g, '=')
-      .replace(/%26/g, '&')
-      .replace(/%3F/g, '?');
+      .replace(/%20/g, '+')
+      .replace(/%2F/gi, '/')
+      .replace(/%3A/gi, ':')
+      .replace(/%3F/gi, '?')
+      .replace(/%40/gi, '@');
   },
 });
 
@@ -257,7 +270,7 @@ function normalizeValues(obj: unknown): unknown {
   if (typeof obj === 'object') {
     const normalized: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(obj)) {
-      normalized[key] = normalizeValues(value);
+      setOwn(normalized, key, normalizeValues(value));
     }
     return normalized;
   }

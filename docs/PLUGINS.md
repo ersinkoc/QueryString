@@ -166,15 +166,17 @@ manager.register(base64Plugin);
 
 ### compressPlugin
 
-Decompresses common URL encodings for readability.
+Shortens stringified output by leaving characters that are allowed in a query (`/ : ? @`) unescaped
+and writing spaces as `+`. Escapes that matter to the parser (`%26`, `%3D`, `%2B`, `%25`) are kept, so
+the output parses back to the same data.
 
 ```javascript
 import { compressPlugin } from '@oxog/querystring';
 
 manager.register(compressPlugin);
 
-// Input: "path%2Fto%2Ffile%20name"
-// Output: "path/to/file name"
+// Input: "path=%2Fto%2Ffile%20name&q=a%26b"
+// Output: "path=/to/file+name&q=a%26b"
 ```
 
 ### normalizePlugin

@@ -10,13 +10,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Build
 ```bash
-npm run build         # Build both CommonJS and ESM outputs
-npm run build:esm    # Build ESM output only
+npm run build         # Build CommonJS + ESM outputs and declarations with tsup
 ```
 
 ### Testing
 ```bash
-npm test             # Run all tests with coverage (must achieve 90%+)
+npm test             # Run all tests once
+npm run test:coverage # Run tests with enforced coverage thresholds
+npm run test:package # Pack, install and smoke-test the published archive (ESM, CJS, types)
+npm run typecheck    # Type-check src and tests
 npm run test:watch   # Run tests in watch mode
 jest parser.test.ts  # Run a specific test file
 jest -t "parse"      # Run tests matching pattern
@@ -24,7 +26,7 @@ jest -t "parse"      # Run tests matching pattern
 
 ### Code Quality
 ```bash
-npm run lint         # Run ESLint on src/**/*.ts
+npm run lint         # Run ESLint on src and tests (--max-warnings=0)
 npm run format       # Format code with Prettier
 ```
 
@@ -35,10 +37,9 @@ npm run benchmark    # Run performance benchmarks
 
 ### Publishing
 ```bash
-npm run publish:check # Pre-flight checks before publishing
-npm run publish:npm   # Interactive publish to npm
-npm run publish:bump  # Bump version and publish
+npm run prepublishOnly # lint, typecheck, coverage, build, package check
 ```
+Publishing itself happens in GitHub Actions (`.github/workflows/publish.yml`).
 
 ## Architecture Overview
 
@@ -108,17 +109,16 @@ The codebase follows a modular architecture with clear separation of concerns:
 
 ### Testing Requirements
 
-- **90%+ code coverage** is mandatory (configured in jest.config.js)
+- Coverage thresholds are enforced in jest.config.js (`npm run test:coverage`)
 - Tests are in `tests/unit/` for individual modules
 - Integration tests in `tests/integration/` for end-to-end scenarios
 - Each module has corresponding test file (e.g., `parser.ts` → `parser.test.ts`)
 
 ### Build Output
 
-The package builds to `dist/` with:
-- CommonJS output (`.js` files)
-- ESM output (`.mjs` files)
-- TypeScript declarations (`.d.ts` files)
+The package builds to `dist/` with tsup:
+- CommonJS output (`index.js`, types `index.d.ts`)
+- ESM output (`index.mjs`, types `index.d.mts`)
 - Source maps for debugging
 
 ### Common Development Tasks

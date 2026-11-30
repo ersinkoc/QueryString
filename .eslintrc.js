@@ -17,5 +17,15 @@ module.exports = {
     'no-console': ['error', { allow: ['warn', 'error'] }],
     'prefer-const': 'error',
     'no-var': 'error'
-  }
+  },
+  overrides: [
+    {
+      // Tests feed deliberately invalid input (`as any`) and use inline callbacks.
+      files: ['tests/**/*.ts'],
+      rules: {
+        '@typescript-eslint/no-explicit-any': 'off',
+        '@typescript-eslint/explicit-function-return-type': 'off'
+      }
+    }
+  ]
 };

@@ -8,6 +8,19 @@ export function hasOwn(obj: object, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(obj, key);
 }
 
+/**
+ * Assigns `obj[key] = value` as an own data property. For the key `__proto__` a plain assignment
+ * would replace the object's prototype instead, so it is defined explicitly.
+ */
+export function setOwn<T extends object>(obj: T, key: string, value: unknown): T {
+  if (key === '__proto__') {
+    Object.defineProperty(obj, key, { value, enumerable: true, writable: true, configurable: true });
+  } else {
+    (obj as Record<string, unknown>)[key] = value;
+  }
+  return obj;
+}
+
 export function merge(target: Record<string, QueryValue>, source: Record<string, QueryValue>, options: { allowPrototypes?: boolean } = {}): Record<string, QueryValue> {
   if (!source) {
     return target;
@@ -30,7 +43,10 @@ export function merge(target: Record<string, QueryValue>, source: Record<string,
     return Object.assign({}, { 0: target }, source) as unknown as Record<string, QueryValue>;
   }
 
-  const mergeTarget = { ...target };
+  const mergeTarget: Record<string, QueryValue> = {};
+  for (const key of Object.keys(target)) {
+    setOwn(mergeTarget, key, target[key]);
+  }
   
   if (Array.isArray(source) && !Array.isArray(target)) {
     return source as unknown as Record<string, QueryValue>;
@@ -49,7 +65,7 @@ export function merge(target: Record<string, QueryValue>, source: Record<string,
         mergeTarget[key] = value;
       }
     } else {
-      mergeTarget[key] = value;
+      setOwn(mergeTarget, key, value);
     }
   });
 

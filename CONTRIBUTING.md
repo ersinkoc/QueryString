@@ -78,7 +78,7 @@ npm run benchmark
 ### Testing
 
 - Write tests for all new features
-- Maintain 100% code coverage
+- Keep coverage at or above the thresholds in jest.config.js
 - Test edge cases
 - Include both positive and negative test cases
 - Use descriptive test names
@@ -152,9 +152,9 @@ Test real-world scenarios and interactions between components.
 
 ### Coverage
 
-Maintain 100% code coverage:
+Keep coverage at or above the enforced thresholds:
 ```bash
-npm test -- --coverage
+npm run test:coverage
 ```
 
 ## Documentation

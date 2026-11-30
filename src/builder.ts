@@ -1,7 +1,7 @@
-import { QueryBuilderOptions, ParsedQuery, StringifyOptions, QueryValue, Primitive } from './types';
+import { QueryBuilderOptions, ParsedQuery, StringifyOptions, Primitive } from './types';
 import { stringify, stringifyUrl } from './stringifier';
 import { parse, parseUrl } from './parser';
-import { isObject, merge } from './utils/object';
+import { isObject, merge, hasOwn, setOwn } from './utils/object';
 
 export class QueryBuilder {
   private query: ParsedQuery = {};
@@ -31,12 +31,14 @@ export class QueryBuilder {
   }
 
   add(key: string, value: unknown): this {
-    this.query[key] = value as QueryValue;
+    setOwn(this.query, key, value);
     return this;
   }
 
   addMultiple(obj: Record<string, unknown>): this {
-    Object.assign(this.query, obj);
+    for (const key of Object.keys(obj)) {
+      setOwn(this.query, key, obj[key]);
+    }
     return this;
   }
 
@@ -44,7 +46,7 @@ export class QueryBuilder {
     if (!Array.isArray(values)) {
       throw new TypeError('Values must be an array');
     }
-    this.query[key] = values as Primitive[];
+    setOwn(this.query, key, values as Primitive[]);
     return this;
   }
 
@@ -52,19 +54,19 @@ export class QueryBuilder {
     if (!isObject(obj)) {
       throw new TypeError('Value must be an object');
     }
-    this.query[key] = obj as { [key: string]: QueryValue };
+    setOwn(this.query, key, obj);
     return this;
   }
 
   append(key: string, value: unknown): this {
-    const existing = this.query[key];
-    
+    const existing = hasOwn(this.query, key) ? this.query[key] : undefined;
+
     if (existing === undefined) {
-      this.query[key] = value as QueryValue;
+      setOwn(this.query, key, value);
     } else if (Array.isArray(existing)) {
       existing.push(value as Primitive);
     } else {
-      this.query[key] = [existing as Primitive, value as Primitive];
+      setOwn(this.query, key, [existing as Primitive, value as Primitive]);
     }
     
     return this;
@@ -75,11 +77,11 @@ export class QueryBuilder {
   }
 
   get(key: string): unknown {
-    return this.query[key];
+    return hasOwn(this.query, key) ? this.query[key] : undefined;
   }
 
   has(key: string): boolean {
-    return key in this.query;
+    return hasOwn(this.query, key);
   }
 
   delete(key: string): this {

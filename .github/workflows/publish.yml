@@ -1,0 +1,83 @@
+name: Publish to npm
+
+# Publishes with npm Trusted Publishing (OIDC): no NPM_TOKEN secret is used.
+# One-time setup on npmjs.com → package → Settings → Trusted Publisher:
+#   GitHub Actions · ersinkoc · QueryString · publish.yml
+#
+# Release: bump "version" in package.json, commit, push, then run this workflow
+# with the version (tags are not used as triggers yet):
+#   git tag v1.1.0 && git push origin v1.1.0
+# or run this workflow manually with the version.
+
+# Releases are currently published from a maintainer machine; run this
+# manually once npm trusted publishing is configured for the package.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish (must match package.json)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write # OIDC for npm trusted publishing and provenance
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          # Trusted publishing needs npm >= 11.5.1, bundled with Node 24.
+          node-version: '24.x'
+          registry-url: https://registry.npmjs.org
+
+      - name: Check the release version
+        env:
+          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
+        run: |
+          node -e '
+            const { version } = require("./package.json");
+            const requested = process.env.RELEASE_VERSION.replace(/^v/, "");
+            if (requested !== version) {
+              console.error(`Requested ${requested}, but package.json is ${version}.`);
+              process.exit(1);
+            }
+          '
+
+      - run: npm ci
+
+      - run: npm run prepublishOnly
+
+      - name: Pack the verified build
+        id: pack
+        shell: bash
+        run: |
+          pack_dir="$(mktemp -d)"
+          npm pack --ignore-scripts --pack-destination "$pack_dir"
+          shopt -s nullglob
+          archives=("$pack_dir"/*.tgz)
+          if (( ${#archives[@]} != 1 )); then
+            printf '%s\n' 'Expected one npm archive.' >&2
+            exit 1
+          fi
+          printf 'path=%s\n' "${archives[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the archive
+        env:
+          RELEASE_ARCHIVE: ${{ steps.pack.outputs.path }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          tag=latest
+          case "$version" in *-*) tag=next ;; esac
+          npm publish "$RELEASE_ARCHIVE" --ignore-scripts --access public --provenance --tag "$tag"

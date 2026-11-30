@@ -1,89 +1,16 @@
-# Publishing Scripts
+# Scripts
 
-This directory contains scripts to help publish @oxog/querystring to npm.
+## check-package.mjs
 
-## Scripts
+`npm run test:package` packs the package, installs the archive into a temporary project and checks it the
+way consumers use it:
 
-### publish.js
-Interactive script for publishing to npm with the following features:
-- Checks npm authentication (login or token)
-- Runs tests before publishing
-- Supports dry run
-- Creates git tags
-- Handles version bumping
-- Updates CHANGELOG.md
+- imports every `exports` entry with ESM and CommonJS,
+- type-checks both resolutions with `moduleResolution: NodeNext`,
+- runs the smoke tests in `tests/package/*.mjs|cjs` (including the README examples) against the installed archive.
 
-**Usage:**
-```bash
-# Normal publish
-npm run publish:npm
+## Releasing
 
-# Publish with version bump
-npm run publish:bump
-```
-
-### pre-publish-check.js
-Pre-flight checks before publishing:
-- Validates package.json
-- Checks for required files
-- Verifies build output
-- Checks git status
-- Validates npm access
-- Reports test coverage
-- TypeScript compilation check
-
-**Usage:**
-```bash
-npm run publish:check
-```
-
-## Publishing Workflow
-
-1. **Pre-publish check**
-   ```bash
-   npm run publish:check
-   ```
-
-2. **Bump version (if needed)**
-   ```bash
-   npm run publish:bump
-   ```
-
-3. **Publish to npm**
-   ```bash
-   npm run publish:npm
-   ```
-
-## Authentication
-
-The publish script supports two authentication methods:
-
-1. **Interactive login**
-   - Choose option 1 when prompted
-   - Enter npm credentials
-
-2. **Auth token**
-   - Choose option 2 when prompted
-   - Provide your npm auth token
-   - Get token from: https://www.npmjs.com/settings/[username]/tokens
-
-## First Time Publishing
-
-For first time publishing to @oxog scope:
-
-1. Create the scope (if not exists):
-   ```bash
-   npm login --scope=@oxog
-   ```
-
-2. Ensure package.json has correct scope:
-   ```json
-   {
-     "name": "@oxog/querystring"
-   }
-   ```
-
-3. Run the publish script:
-   ```bash
-   npm run publish:npm
-   ```
+Releases are published from GitHub Actions (`.github/workflows/publish.yml`, manual `workflow_dispatch`
+with npm trusted publishing). Locally, `npm run prepublishOnly` runs the same checks:
+lint, typecheck, tests with coverage, build and the package check.

@@ -3,17 +3,14 @@ module.exports = {
   testEnvironment: 'node',
   roots: ['<rootDir>/tests'],
   testMatch: ['**/*.test.ts'],
-  collectCoverageFrom: [
-    'src/**/*.ts',
-    '!src/**/*.d.ts',
-    '!src/cli.ts'
-  ],
+  collectCoverageFrom: ['src/**/*.ts', '!src/**/*.d.ts'],
+  // Keep at or above the measured baseline (statements 99.3 / branches 95.5 / functions 92.2 / lines 99.5).
   coverageThreshold: {
     global: {
-      branches: 90,
-      functions: 90,
-      lines: 90,
-      statements: 90
+      branches: 95,
+      functions: 92,
+      lines: 99,
+      statements: 99
     }
   },
   moduleNameMapper: {

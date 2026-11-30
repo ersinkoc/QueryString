@@ -4,11 +4,14 @@ export type ParsedQuery = Record<string, QueryValue>;
 
 export interface ParseOptions {
   delimiter?: string;
+  /** Maximum nesting depth of bracket/dot segments; deeper segments are kept as one literal key (default 5). */
   depth?: number;
   arrayFormat?: ArrayFormat;
   arrayFormatSeparator?: string;
+  /** Array indices must be below this to build an array; `a[20]=x` and above become object keys (default 20, as in qs). */
+  arrayLimit?: number;
   decode?: boolean;
-  decoder?: (str: string, defaultDecoder: (str: string) => string) => string;
+  decoder?: (str: string, defaultDecoder: (str: string) => string, charset: 'utf-8' | 'iso-8859-1') => string;
   charset?: 'utf-8' | 'iso-8859-1';
   charsetSentinel?: boolean;
   interpretNumericEntities?: boolean;
@@ -34,7 +37,7 @@ export interface StringifyOptions {
   strictNullHandling?: boolean;
   skipNulls?: boolean;
   encode?: boolean;
-  encoder?: (str: string, defaultEncoder: (str: string) => string, charset: string) => string;
+  encoder?: (str: string, defaultEncoder: (str: string) => string, charset: string, type: 'key' | 'value') => string;
   filter?: Array<string | number> | ((prefix: string, value: unknown) => unknown);
   arrayFormat?: ArrayFormat;
   arrayFormatSeparator?: string;

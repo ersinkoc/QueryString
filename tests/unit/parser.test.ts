@@ -168,10 +168,12 @@ describe('Parser', () => {
         expect(() => parse('a=1&b=2&c=3', { parameterLimit: 2 })).toThrow('Parameter limit exceeded');
       });
 
-      it('should respect depth limit', () => {
+      it('should respect depth limit without dropping the value (qs semantics)', () => {
         const deepQuery = 'a[b][c][d][e][f]=value';
+        // Segments beyond `depth` are kept as one literal key instead of building empty objects
+        // and silently discarding the value.
         expect(parse(deepQuery, { depth: 3, allowDots: false })).toEqual({
-          a: { b: { c: {} } }
+          a: { b: { c: { d: { '[e][f]': 'value' } } } }
         });
       });
     });
@@ -245,10 +247,9 @@ describe('Parser', () => {
 
   describe('Edge cases for coverage', () => {
     it('should handle comma option with comma-separated values', () => {
+      // `comma: true` used to be accepted and ignored; it now selects the comma format (as in qs).
       const result = parse('tags=a,b,c', { comma: true });
-      // comma option converts comma-separated values to arrays in stringifier
-      // but this is about the parser - comma mostly affects parsing behavior
-      expect(result).toEqual({ tags: 'a,b,c' });
+      expect(result).toEqual({ tags: ['a', 'b', 'c'] });
     });
 
     it('should handle empty keys array in parseObject', () => {

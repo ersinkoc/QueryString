@@ -6,33 +6,54 @@ const hexTable = ((): string[] => {
   return array;
 })();
 
-export function encode(str: string, format: 'RFC1738' | 'RFC3986' = 'RFC3986', allowBrackets = false): string {
-  if (str.length === 0) {
-    return str;
-  }
+export type Charset = 'utf-8' | 'iso-8859-1';
 
+function isUnreserved(c: number, allowBrackets: boolean): boolean {
+  return (
+    c === 0x2D || // -
+    c === 0x2E || // .
+    c === 0x5F || // _
+    c === 0x7E || // ~
+    (allowBrackets && (c === 0x5B || c === 0x5D)) || // [ ]
+    (c >= 0x30 && c <= 0x39) || // 0-9
+    (c >= 0x41 && c <= 0x5A) || // A-Z
+    (c >= 0x61 && c <= 0x7A) // a-z
+  );
+}
+
+/**
+ * Percent-encodes a string.
+ *
+ * - `RFC3986` (default) leaves only unreserved characters (`A-Z a-z 0-9 - . _ ~`) as-is and encodes
+ *   spaces as `%20`; `RFC1738` encodes spaces as `+`.
+ * - With `charset: 'utf-8'` (default) characters are encoded as UTF-8 bytes. Lone surrogates are
+ *   encoded as U+FFFD (`%EF%BF%BD`), like `URLSearchParams` and `TextEncoder`.
+ * - With `charset: 'iso-8859-1'` characters up to U+00FF are encoded as a single byte and any other
+ *   character as an encoded numeric entity (`%26%23<code point>%3B`), like `qs`.
+ */
+export function encode(
+  str: string,
+  format: 'RFC1738' | 'RFC3986' = 'RFC3986',
+  allowBrackets = false,
+  charset: Charset = 'utf-8'
+): string {
   const string = typeof str === 'string' ? str : String(str);
 
-  if (format === 'RFC1738') {
-    return encodeURIComponent(string).replace(/%20/g, '+');
+  if (string.length === 0) {
+    return string;
   }
 
   const out: string[] = [];
   for (let i = 0; i < string.length; ++i) {
     let c = string.charCodeAt(i);
 
-    if (
-      c === 0x2D || // -
-      c === 0x2E || // .
-      c === 0x5F || // _
-      c === 0x7E || // ~
-      (allowBrackets && (c === 0x5B || c === 0x5D)) || // [ ]
-      (c >= 0x30 && c <= 0x39) || // 0-9
-      (c >= 0x41 && c <= 0x5A) || // A-Z
-      (c >= 0x61 && c <= 0x7A) || // a-z
-      (format === ('RFC1738' as string) && (c === 0x28 || c === 0x29)) // ( )
-    ) {
+    if (isUnreserved(c, allowBrackets)) {
       out.push(string[i]);
+      continue;
+    }
+
+    if (c === 0x20 && format === 'RFC1738') {
+      out.push('+');
       continue;
     }
 
@@ -41,29 +62,46 @@ export function encode(str: string, format: 'RFC1738' | 'RFC3986' = 'RFC3986', a
       continue;
     }
 
+    if (charset === 'iso-8859-1') {
+      if (c <= 0xFF) {
+        out.push(hexTable[c]);
+        continue;
+      }
+      const codePoint = string.codePointAt(i) as number;
+      if (codePoint > 0xFFFF) {
+        i += 1;
+      }
+      out.push(`%26%23${codePoint}%3B`);
+      continue;
+    }
+
     if (c < 0x800) {
       out.push(hexTable[0xC0 | (c >> 6)] + hexTable[0x80 | (c & 0x3F)]);
       continue;
     }
 
-    if (c < 0xD800 || c >= 0xE000) {
-      out.push(
-        hexTable[0xE0 | (c >> 12)] +
-        hexTable[0x80 | ((c >> 6) & 0x3F)] +
-        hexTable[0x80 | (c & 0x3F)]
-      );
-      continue;
+    if (c >= 0xD800 && c <= 0xDBFF && i + 1 < string.length) {
+      const next = string.charCodeAt(i + 1);
+      if (next >= 0xDC00 && next <= 0xDFFF) {
+        i += 1;
+        c = 0x10000 + (((c & 0x3FF) << 10) | (next & 0x3FF));
+        out.push(
+          hexTable[0xF0 | (c >> 18)] +
+          hexTable[0x80 | ((c >> 12) & 0x3F)] +
+          hexTable[0x80 | ((c >> 6) & 0x3F)] +
+          hexTable[0x80 | (c & 0x3F)]
+        );
+        continue;
+      }
     }
 
-    i += 1;
-    if (i >= string.length) {
-      throw new Error('Invalid UTF-8');
+    if (c >= 0xD800 && c <= 0xDFFF) {
+      // Lone surrogate: not representable in UTF-8, emit U+FFFD REPLACEMENT CHARACTER.
+      c = 0xFFFD;
     }
 
-    c = 0x10000 + (((c & 0x3FF) << 10) | (string.charCodeAt(i) & 0x3FF));
     out.push(
-      hexTable[0xF0 | (c >> 18)] +
-      hexTable[0x80 | ((c >> 12) & 0x3F)] +
+      hexTable[0xE0 | (c >> 12)] +
       hexTable[0x80 | ((c >> 6) & 0x3F)] +
       hexTable[0x80 | (c & 0x3F)]
     );
@@ -72,16 +110,103 @@ export function encode(str: string, format: 'RFC1738' | 'RFC3986' = 'RFC3986', a
   return out.join('');
 }
 
-export function decode(str: string): string {
+const PERCENT_RUN = /(?:%[0-9A-Fa-f]{2})+/g;
+
+/**
+ * Decodes a `application/x-www-form-urlencoded` component: `+` becomes a space and `%XX` escapes are
+ * decoded. Never throws: malformed escapes (`%`, `%2`, `%ZZ`, invalid UTF-8 byte sequences) are kept
+ * as written while valid escapes around them are still decoded.
+ */
+export function decode(str: string, charset: Charset = 'utf-8'): string {
   if (!str || str.length === 0) {
     return str;
   }
 
-  try {
-    return decodeURIComponent(str.replace(/\+/g, ' '));
-  } catch (e) {
-    return str;
+  const withSpaces = str.indexOf('+') === -1 ? str : str.replace(/\+/g, ' ');
+
+  if (withSpaces.indexOf('%') === -1) {
+    return withSpaces;
   }
+
+  if (charset === 'iso-8859-1') {
+    return withSpaces.replace(/%[0-9A-Fa-f]{2}/g, (m) => String.fromCharCode(parseInt(m.slice(1), 16)));
+  }
+
+  try {
+    return decodeURIComponent(withSpaces);
+  } catch {
+    return withSpaces.replace(PERCENT_RUN, decodePercentRun);
+  }
+}
+
+function decodePercentRun(run: string): string {
+  try {
+    return decodeURIComponent(run);
+  } catch {
+    return decodeUtf8Lenient(run);
+  }
+}
+
+/**
+ * Decodes a run of `%XX` escapes as UTF-8 in linear time. Bytes that do not form a valid UTF-8
+ * sequence (stray continuation bytes, truncated or overlong sequences, surrogates) are kept as written.
+ */
+function decodeUtf8Lenient(run: string): string {
+  const count = run.length / 3;
+  const bytes: number[] = new Array(count);
+  for (let i = 0; i < count; i++) {
+    bytes[i] = parseInt(run.slice(i * 3 + 1, i * 3 + 3), 16);
+  }
+
+  let out = '';
+  let i = 0;
+  while (i < count) {
+    const b0 = bytes[i];
+    let needed = 0;
+    let min = 0;
+    let codePoint = 0;
+    if (b0 < 0x80) {
+      out += String.fromCharCode(b0);
+      i += 1;
+      continue;
+    } else if (b0 >= 0xC2 && b0 <= 0xDF) {
+      needed = 1;
+      min = 0x80;
+      codePoint = b0 & 0x1F;
+    } else if (b0 >= 0xE0 && b0 <= 0xEF) {
+      needed = 2;
+      min = 0x800;
+      codePoint = b0 & 0x0F;
+    } else if (b0 >= 0xF0 && b0 <= 0xF4) {
+      needed = 3;
+      min = 0x10000;
+      codePoint = b0 & 0x07;
+    }
+
+    let valid = needed > 0 && i + needed < count;
+    if (valid) {
+      for (let k = 1; k <= needed; k++) {
+        const b = bytes[i + k];
+        if (b === undefined || (b & 0xC0) !== 0x80) {
+          valid = false;
+          break;
+        }
+        codePoint = (codePoint << 6) | (b & 0x3F);
+      }
+    }
+    if (valid && (codePoint < min || codePoint > 0x10FFFF || (codePoint >= 0xD800 && codePoint <= 0xDFFF))) {
+      valid = false;
+    }
+
+    if (valid) {
+      out += String.fromCodePoint(codePoint);
+      i += needed + 1;
+    } else {
+      out += run.slice(i * 3, i * 3 + 3);
+      i += 1;
+    }
+  }
+  return out;
 }
 
 export function isNonASCII(str: string): boolean {
@@ -94,12 +219,9 @@ export function isNonASCII(str: string): boolean {
 }
 
 export function interpretNumericEntities(str: string): string {
-  return str.replace(/&#(\d+);/g, (_match, entity) => {
+  return str.replace(/&#(\d{1,7});/g, (match, entity) => {
     const code = parseInt(entity, 10);
-    if (code < 0xFFFF) {
-      return String.fromCharCode(code);
-    }
-    return '';
+    return code <= 0x10FFFF ? String.fromCodePoint(code) : match;
   });
 }
 

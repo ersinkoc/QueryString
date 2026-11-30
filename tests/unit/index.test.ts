@@ -120,8 +120,9 @@ describe('Main querystring export', () => {
       expect(typeof querystring.isValid).toBe('function');
     });
 
-    it('should export version', () => {
-      expect(querystring.version).toBe('1.0.0');
+    it('should export the package.json version', () => {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      expect(querystring.version).toBe(require('../../package.json').version);
     });
   });
 });

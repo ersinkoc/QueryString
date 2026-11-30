@@ -1,19 +1,24 @@
 import { StringifyOptions, ArrayFormat } from './types';
 import { encode, isValidDate } from './utils/encoding';
 import { isObject, hasOwn } from './utils/object';
-import { joinArrayFormat } from './utils/array';
 
-const defaults: Omit<Required<StringifyOptions>, 'encoder'> & { encoder?: StringifyOptions['encoder'] } = {
+type Charset = 'utf-8' | 'iso-8859-1';
+
+const defaults: Omit<Required<StringifyOptions>, 'encoder' | 'filter' | 'sort'> & {
+  encoder?: StringifyOptions['encoder'];
+  filter?: StringifyOptions['filter'];
+  sort?: StringifyOptions['sort'];
+} = {
   delimiter: '&',
   strictNullHandling: false,
   skipNulls: false,
   encode: true,
   encoder: undefined,
-  filter: undefined as unknown as Required<StringifyOptions>['filter'],
+  filter: undefined,
   arrayFormat: 'repeat',
   arrayFormatSeparator: ',',
   indices: false,
-  sort: undefined as unknown as Required<StringifyOptions>['sort'],
+  sort: undefined,
   serializeDate: (date: Date) => date.toISOString(),
   format: 'RFC3986',
   encodeValuesOnly: false,
@@ -25,92 +30,114 @@ const defaults: Omit<Required<StringifyOptions>, 'encoder'> & { encoder?: String
   commaRoundTrip: false,
 };
 
+interface Context {
+  pairs: string[];
+  seen: WeakSet<object>;
+  strictNullHandling: boolean;
+  skipNulls: boolean;
+  encodeKey: (str: string) => string;
+  encodeValue: (str: string) => string;
+  arrayFormat: ArrayFormat;
+  arrayFormatSeparator: string;
+  commaRoundTrip: boolean;
+  serializeDate: (date: Date) => string;
+  allowDots: boolean;
+  filter?: (prefix: string, value: unknown) => unknown;
+}
+
 export function stringify(obj: unknown, options?: StringifyOptions): string {
   if (!obj || typeof obj !== 'object') {
     return '';
   }
-  
-  // Create a new seen set for each stringify operation
-  const seen = new WeakSet<object>();
 
-  const opts = { ...defaults, ...options };
-  const {
-    delimiter,
-    strictNullHandling,
-    skipNulls,
-    encode: shouldEncode,
-    encoder,
-    filter,
-    arrayFormat,
-    arrayFormatSeparator,
-    sort,
-    serializeDate,
-    format,
-    encodeValuesOnly,
-    addQueryPrefix,
-    allowDots,
-    charset,
-    charsetSentinel,
-    comma,
-  } = opts;
-
-  let objToStringify = obj;
-
-  if (filter) {
-    if (typeof filter === 'function') {
-      objToStringify = filter('', obj) as object;
-    } else if (Array.isArray(filter)) {
-      const filtered: Record<string, unknown> = {};
-      for (const key of filter) {
-        if (hasOwn(obj as object, String(key))) {
-          filtered[String(key)] = (obj as Record<string, unknown>)[String(key)];
-        }
+  const opts = { ...defaults };
+  if (options) {
+    for (const key of Object.keys(options) as Array<keyof StringifyOptions>) {
+      if (options[key] !== undefined) {
+        (opts as Record<string, unknown>)[key] = options[key];
       }
-      objToStringify = filtered;
     }
   }
 
-  const pairs: string[] = [];
-  stringifyObject(objToStringify as Record<string, unknown>, '', pairs, seen, {
-    strictNullHandling,
-    skipNulls,
+  const {
+    delimiter,
     encode: shouldEncode,
-    encoder: shouldEncode ? (str: string): string => {
-      if (typeof encoder === 'function') {
-        return encoder(str, (s: string): string => encode(s, format), charset);
-      }
-      return encode(str, format);
-    } : (str: string): string => str,
-    keyEncoder: shouldEncode ? (str: string): string => {
-      if (typeof encoder === 'function') {
-        return encoder(str, (s: string): string => encode(s, format, true), charset);
-      }
-      return encode(str, format, true);
-    } : (str: string): string => str,
-    arrayFormat,
-    arrayFormatSeparator,
-    serializeDate,
+    encoder,
+    filter,
+    sort,
     format,
     encodeValuesOnly,
-    allowDots,
-    comma,
-    filter,
-  });
+    addQueryPrefix,
+    charsetSentinel,
+  } = opts;
+  const charset: Charset = opts.charset === 'iso-8859-1' ? 'iso-8859-1' : 'utf-8';
+
+  // `indices: true` (qs-compatible) selects the indices format when no arrayFormat is given.
+  // `comma: true` selects the comma format the same way.
+  let arrayFormat: ArrayFormat = opts.arrayFormat;
+  if (options?.arrayFormat === undefined) {
+    if (options?.comma === true) arrayFormat = 'comma';
+    else if (options?.indices === true) arrayFormat = 'indices';
+  }
+
+  let objToStringify: unknown = obj;
+
+  if (typeof filter === 'function') {
+    objToStringify = filter('', obj);
+  } else if (Array.isArray(filter)) {
+    const filtered: Record<string, unknown> = {};
+    for (const key of filter) {
+      if (hasOwn(obj as object, String(key))) {
+        filtered[String(key)] = (obj as Record<string, unknown>)[String(key)];
+      }
+    }
+    objToStringify = filtered;
+  }
+
+  const makeEncoder = (type: 'key' | 'value'): ((str: string) => string) => {
+    if (!shouldEncode || (type === 'key' && encodeValuesOnly)) {
+      return (str: string): string => str;
+    }
+    const allowBrackets = type === 'key';
+    const defaultEncoder = (s: string): string => encode(s, format, allowBrackets, charset);
+    if (typeof encoder === 'function') {
+      return (str: string): string => encoder(str, defaultEncoder, charset, type);
+    }
+    return defaultEncoder;
+  };
+
+  const ctx: Context = {
+    pairs: [],
+    seen: new WeakSet<object>(),
+    strictNullHandling: opts.strictNullHandling,
+    skipNulls: opts.skipNulls,
+    encodeKey: makeEncoder('key'),
+    encodeValue: makeEncoder('value'),
+    arrayFormat,
+    arrayFormatSeparator: opts.arrayFormatSeparator,
+    commaRoundTrip: opts.commaRoundTrip,
+    serializeDate: opts.serializeDate,
+    allowDots: opts.allowDots,
+    filter: typeof filter === 'function' ? filter : undefined,
+  };
+
+  if (objToStringify && typeof objToStringify === 'object') {
+    ctx.seen.add(objToStringify);
+    stringifyObject(objToStringify as Record<string, unknown>, '', ctx);
+  }
+
+  const pairs = ctx.pairs;
 
   if (sort) {
     const sorter = typeof sort === 'function' ? sort : (a: string, b: string): number => a.localeCompare(b);
-    pairs.sort((a, b): number => {
-      const aKey = a.split('=')[0];
-      const bKey = b.split('=')[0];
-      return sorter(aKey, bKey);
-    });
+    pairs.sort((a, b): number => sorter(pairKey(a), pairKey(b)));
   }
 
   let result = pairs.join(delimiter);
 
   if (charsetSentinel) {
     const charsetPrefix = charset === 'utf-8' ? 'utf8=%E2%9C%93' : 'utf8=%26%2310003%3B';
-    result = result ? `${charsetPrefix}&${result}` : charsetPrefix;
+    result = result ? `${charsetPrefix}${delimiter}${result}` : charsetPrefix;
   }
 
   if (addQueryPrefix) {
@@ -120,150 +147,164 @@ export function stringify(obj: unknown, options?: StringifyOptions): string {
   return result;
 }
 
-function stringifyObject(
-  obj: Record<string, unknown>,
-  prefix: string,
-  pairs: string[],
-  seen: WeakSet<object>,
-  options: {
-    strictNullHandling: boolean;
-    skipNulls: boolean;
-    encoder: (str: string) => string;
-    keyEncoder: (str: string) => string;
-    arrayFormat: ArrayFormat;
-    arrayFormatSeparator: string;
-    serializeDate: (date: Date) => string;
-    format: 'RFC1738' | 'RFC3986';
-    encodeValuesOnly: boolean;
-    allowDots: boolean;
-    comma: boolean;
-    encode: boolean;
-    filter?: Array<string | number> | ((prefix: string, value: unknown) => unknown);
+function pairKey(pair: string): string {
+  const index = pair.indexOf('=');
+  return index === -1 ? pair : pair.slice(0, index);
+}
+
+function childKey(prefix: string, key: string, allowDots: boolean): string {
+  if (!prefix) {
+    return key;
   }
-): void {
-  const {
-    strictNullHandling,
-    skipNulls,
-    encoder,
-    keyEncoder,
-    arrayFormat,
-    arrayFormatSeparator,
-    serializeDate,
-    encodeValuesOnly,
-    allowDots,
-    // comma, // unused in stringifyObject
-    filter,
-  } = options;
+  return allowDots ? `${prefix}.${key}` : `${prefix}[${key}]`;
+}
 
-  for (const key in obj) {
-    if (!hasOwn(obj, key)) {
-      continue;
-    }
+function stringifyObject(obj: Record<string, unknown>, prefix: string, ctx: Context): void {
+  for (const key of Object.keys(obj)) {
+    const fullKey = childKey(prefix, key, ctx.allowDots);
+    let value = obj[key];
 
-    const value = obj[key];
-    
-    // Skip functions
-    if (typeof value === 'function') {
-      continue;
-    }
-    
-    const fullKey = prefix ? (allowDots ? `${prefix}.${key}` : `${prefix}[${key}]`) : key;
-
-    if (filter) {
-      const filtered = typeof filter === 'function' ? filter(fullKey, value) : value;
-      if (filtered === undefined) {
+    if (ctx.filter) {
+      value = ctx.filter(fullKey, value);
+      if (value === undefined) {
         continue;
       }
     }
 
-    if (value === null || value === undefined) {
-      if (!strictNullHandling && !skipNulls) {
-        const encodedKey = encodeValuesOnly ? fullKey : keyEncoder(fullKey);
-        pairs.push(`${encodedKey}=`);
-      } else if (strictNullHandling) {
-        const encodedKey = encodeValuesOnly ? fullKey : keyEncoder(fullKey);
-        pairs.push(encodedKey);
-      }
-      continue;
-    }
-
-    if (isValidDate(value)) {
-      const encodedKey = encodeValuesOnly ? fullKey : keyEncoder(fullKey);
-      const serialized = serializeDate(value);
-      pairs.push(`${encodedKey}=${encoder(serialized)}`);
-      continue;
-    }
-
-    if (Array.isArray(value)) {
-      if (value.length === 0 && skipNulls) {
-        continue;
-      }
-
-      const arrayPairs = joinArrayFormat(
-        encodeValuesOnly ? fullKey : keyEncoder(fullKey),
-        arrayFormat === 'json' ? value : value.map((v) => stringifyValue(v, { encoder, serializeDate })),
-        arrayFormat,
-        arrayFormatSeparator
-      );
-
-      // For JSON format, we need to encode the JSON value part
-      if (arrayFormat === 'json') {
-        for (let i = 0; i < arrayPairs.length; i++) {
-          const pair = arrayPairs[i];
-          const equalIndex = pair.indexOf('=');
-          if (equalIndex !== -1) {
-            const key = pair.substring(0, equalIndex);
-            const value = pair.substring(equalIndex + 1);
-            arrayPairs[i] = `${key}=${encoder(value)}`;
-          }
-        }
-      }
-
-      for (const pair of arrayPairs) {
-        pairs.push(pair);
-      }
-      continue;
-    }
-
-    if (isObject(value)) {
-      // Check for circular reference
-      if (seen.has(value)) {
-        continue;
-      }
-      seen.add(value);
-      stringifyObject(value as Record<string, unknown>, fullKey, pairs, seen, options);
-      seen.delete(value);
-      continue;
-    }
-
-    const encodedKey = encodeValuesOnly ? fullKey : keyEncoder(fullKey);
-    const encodedValue = encoder(String(value));
-    pairs.push(`${encodedKey}=${encodedValue}`);
+    stringifyEntry(fullKey, value, ctx);
   }
 }
 
-function stringifyValue(
-  value: unknown,
-  options: {
-    encoder: (str: string) => string;
-    serializeDate: (date: Date) => string;
+function isNested(value: unknown): boolean {
+  return Array.isArray(value) || (typeof value === 'object' && value !== null && !(value instanceof Date));
+}
+
+function stringifyEntry(fullKey: string, value: unknown, ctx: Context): void {
+  const { pairs } = ctx;
+
+  if (typeof value === 'function' || typeof value === 'symbol') {
+    return;
   }
-): string {
-  const { encoder, serializeDate } = options;
 
   if (value === null || value === undefined) {
-    return '';
+    if (ctx.skipNulls) {
+      return;
+    }
+    pairs.push(ctx.strictNullHandling ? ctx.encodeKey(fullKey) : `${ctx.encodeKey(fullKey)}=`);
+    return;
   }
 
-  if (isValidDate(value)) {
-    return serializeDate(value);
+  if (value instanceof Date) {
+    if (isValidDate(value)) {
+      pairs.push(`${ctx.encodeKey(fullKey)}=${ctx.encodeValue(ctx.serializeDate(value))}`);
+    }
+    return;
   }
 
-  if (typeof value === 'object') {
-    return encoder(JSON.stringify(value));
+  if (Array.isArray(value)) {
+    stringifyArray(fullKey, value, ctx);
+    return;
   }
 
-  return String(value);
+  if (isObject(value)) {
+    // Circular references are skipped.
+    if (ctx.seen.has(value)) {
+      return;
+    }
+    ctx.seen.add(value);
+    stringifyObject(value, fullKey, ctx);
+    ctx.seen.delete(value);
+    return;
+  }
+
+  pairs.push(`${ctx.encodeKey(fullKey)}=${ctx.encodeValue(String(value))}`);
+}
+
+function stringifyArray(fullKey: string, values: unknown[], ctx: Context): void {
+  const { pairs, arrayFormat } = ctx;
+
+  if (values.length === 0) {
+    return;
+  }
+
+  if (arrayFormat === 'json') {
+    pairs.push(`${ctx.encodeKey(fullKey)}=${ctx.encodeValue(JSON.stringify(values))}`);
+    return;
+  }
+
+  if (ctx.seen.has(values)) {
+    return;
+  }
+
+  // Arrays holding objects or arrays always use indexed keys (`a[0][b]=1`) so they can be parsed back.
+  if (values.some(isNested)) {
+    ctx.seen.add(values);
+    values.forEach((item, index) => {
+      const key = `${fullKey}[${index}]`;
+      const filtered = ctx.filter ? ctx.filter(key, item) : item;
+      if (filtered !== undefined || !ctx.filter) {
+        stringifyEntry(key, filtered, ctx);
+      }
+    });
+    ctx.seen.delete(values);
+    return;
+  }
+
+  const items: Array<{ index: number; value: string | null }> = [];
+  values.forEach((item, index) => {
+    if (item === null || item === undefined) {
+      if (!ctx.skipNulls) {
+        items.push({ index, value: null });
+      }
+      return;
+    }
+    if (typeof item === 'function' || typeof item === 'symbol') {
+      return;
+    }
+    if (item instanceof Date) {
+      if (isValidDate(item)) {
+        items.push({ index, value: ctx.serializeDate(item) });
+      }
+      return;
+    }
+    items.push({ index, value: String(item) });
+  });
+
+  if (items.length === 0) {
+    return;
+  }
+
+  const single = (key: string, value: string | null): string => {
+    if (value === null) {
+      return ctx.strictNullHandling ? ctx.encodeKey(key) : `${ctx.encodeKey(key)}=`;
+    }
+    return `${ctx.encodeKey(key)}=${ctx.encodeValue(value)}`;
+  };
+
+  const joined = (key: string, separator: string): string =>
+    `${ctx.encodeKey(key)}=${items.map((item) => (item.value === null ? '' : ctx.encodeValue(item.value))).join(separator)}`;
+
+  switch (arrayFormat) {
+    case 'brackets':
+      for (const item of items) pairs.push(single(`${fullKey}[]`, item.value));
+      return;
+    case 'indices':
+      for (const item of items) pairs.push(single(`${fullKey}[${item.index}]`, item.value));
+      return;
+    case 'comma':
+      pairs.push(joined(ctx.commaRoundTrip && items.length === 1 ? `${fullKey}[]` : fullKey, ','));
+      return;
+    case 'separator':
+      pairs.push(joined(fullKey, ctx.arrayFormatSeparator));
+      return;
+    case 'bracket-separator':
+      pairs.push(joined(`${fullKey}[]`, ctx.arrayFormatSeparator));
+      return;
+    case 'repeat':
+    default:
+      for (const item of items) pairs.push(single(fullKey, item.value));
+      return;
+  }
 }
 
 export function stringifyUrl(url: string, query: unknown, options?: StringifyOptions): string {
@@ -271,12 +312,19 @@ export function stringifyUrl(url: string, query: unknown, options?: StringifyOpt
     return '';
   }
 
-  const queryString = stringify(query, options);
-  
+  const queryString = stringify(query, { ...options, addQueryPrefix: false });
+
   if (!queryString) {
     return url;
   }
 
-  const separator = url.indexOf('?') !== -1 ? '&' : '?';
-  return `${url}${separator}${queryString}`;
+  const hashIndex = url.indexOf('#');
+  const base = hashIndex === -1 ? url : url.slice(0, hashIndex);
+  const hash = hashIndex === -1 ? '' : url.slice(hashIndex);
+
+  let separator = '?';
+  if (base.indexOf('?') !== -1) {
+    separator = base.endsWith('?') || base.endsWith('&') ? '' : '&';
+  }
+  return `${base}${separator}${queryString}${hash}`;
 }

@@ -13,6 +13,7 @@ import {
   NullableSchema,
   SchemaValidationResult,
 } from './types';
+import { hasOwn, setOwn } from './utils/object';
 
 abstract class BaseSchemaImpl<T> implements BaseSchema<T> {
   abstract type: string;
@@ -153,7 +154,8 @@ class StringSchemaImpl extends BaseSchemaImpl<string> implements StringSchema {
   }
 
   email(): this {
-    this._regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    // Domain labels cannot contain '.', which keeps matching linear (the old pattern backtracked quadratically).
+    this._regex = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
     return this;
   }
 
@@ -221,9 +223,10 @@ class NumberSchemaImpl extends BaseSchemaImpl<number> implements NumberSchema {
       value = this._default;
     }
 
-    // Reject boolean values explicitly
-    if (typeof value === 'boolean') {
-      throw new Error(`Expected number, got ${typeof value}`);
+    // Only numbers and numeric strings are accepted: Number('') / Number(null) / Number([]) would
+    // silently turn empty or missing input into 0.
+    if (typeof value !== 'number' && !(typeof value === 'string' && value.trim() !== '')) {
+      throw new Error(`Expected number, got ${value === null ? 'null' : typeof value}`);
     }
 
     const num = Number(value);
@@ -490,14 +493,14 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
       }
 
       for (const key of Object.keys(input)) {
-        if (!(key in this._shape)) {
+        if (!hasOwn(this._shape, key)) {
           if (this._strict) {
             throw new Error(`Unknown key "${key}"`);
           } else if (this._passthrough) {
-            result[key] = input[key];
+            setOwn(result, key, input[key]);
           } else if (this._catchall) {
             try {
-              result[key] = this._catchall.parse(input[key]);
+              setOwn(result, key, this._catchall.parse(input[key]));
             } catch (error) {
               throw new Error(`Invalid value for key "${key}": ${error instanceof Error ? error.message : 'Unknown error'}`);
             }
@@ -505,7 +508,9 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
         }
       }
     } else {
-      Object.assign(result, input);
+      for (const key of Object.keys(input)) {
+        setOwn(result, key, input[key]);
+      }
     }
 
     this.applyRefinements(result as T);
