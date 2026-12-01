@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 // Property and oracle tests: `qs` and URLSearchParams are test-only references for the cases where
 // the documented semantics are meant to match.
 import fc from 'fast-check';

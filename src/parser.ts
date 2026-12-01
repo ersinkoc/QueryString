@@ -1,5 +1,5 @@
-import { ParseOptions, ParsedQuery, QueryValue, ArrayFormat } from './types';
-import { decode, parseArrayValue, tryParseDate, interpretNumericEntities, Charset } from './utils/encoding';
+import { type ParseOptions, type ParsedQuery, type QueryValue, type ArrayFormat } from './types';
+import { decode, parseArrayValue, tryParseDate, interpretNumericEntities, type Charset } from './utils/encoding';
 import { hasOwn } from './utils/object';
 import { parseArrayFormat, combineArrayValues } from './utils/array';
 
@@ -82,7 +82,7 @@ export function parse(input: string, options?: ParseOptions): ParsedQuery {
     typeCoercion,
   } = opts;
 
-  const result: ParsedQuery = plainObjects ? Object.create(null) : {};
+  const result: ParsedQuery = plainObjects ? (Object.create(null) as ParsedQuery) : {};
 
   if (!input || typeof input !== 'string') {
     return result;
@@ -223,9 +223,9 @@ function splitKey(key: string, allowDots: boolean, depth: number): string[] {
   const child = /\[([^[\]]*)\]/g;
   child.lastIndex = first;
   let count = 0;
-  let match: RegExpExecArray | null = null;
+  let match: RegExpExecArray | null;
   while (count < maxDepth && (match = child.exec(normalized)) !== null) {
-    segments.push(match[1]);
+    segments.push(match[1]!);
     count++;
   }
 
@@ -255,7 +255,7 @@ function isSafeKey(segment: string, options: AssignOptions): boolean {
 }
 
 function createObject(plainObjects: boolean): Record<string, unknown> {
-  return plainObjects ? Object.create(null) : {};
+  return plainObjects ? (Object.create(null) as Record<string, unknown>) : {};
 }
 
 function arrayToObject(array: unknown[], plainObjects: boolean): Record<string, unknown> {
@@ -289,7 +289,7 @@ function assign(result: ParsedQuery, segments: string[], value: QueryValue, opti
   let target: Container = result;
 
   for (let i = 0; i < keys.length; i++) {
-    const key = keys[i];
+    const key = keys[i]!;
     const isLast = i === keys.length - 1;
 
     if (isLast) {
@@ -297,7 +297,7 @@ function assign(result: ParsedQuery, segments: string[], value: QueryValue, opti
       return;
     }
 
-    const nextKey = keys[i + 1];
+    const nextKey = keys[i + 1]!;
     const wantsArray = isArrayIndex(nextKey, options);
     let child = hasOwn(target, key) ? (target as Record<string, unknown>)[key] : undefined;
 
@@ -330,7 +330,7 @@ function setValue(target: Container, key: string, value: QueryValue, append: boo
       // `a[b]=1&a[]=2`: the array-append lands at the next free numeric key.
       let index = 0;
       while (hasOwn(existing, String(index))) index++;
-      (existing as Record<string, unknown>)[index] = value;
+      (existing)[index] = value;
     } else {
       record[key] = combineArrayValues(existing as QueryValue, value);
     }

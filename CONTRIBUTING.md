@@ -78,7 +78,7 @@ npm run benchmark
 ### Testing
 
 - Write tests for all new features
-- Keep coverage at or above the thresholds in jest.config.js
+- Keep coverage at or above the thresholds in vitest.config.ts
 - Test edge cases
 - Include both positive and negative test cases
 - Use descriptive test names

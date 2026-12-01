@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { stringify, stringifyUrl } from '../../src/stringifier';
 
 describe('Stringifier', () => {
@@ -269,7 +270,7 @@ describe('Stringifier', () => {
     it('should handle Date objects with custom serializeDate', () => {
       const date = new Date('2024-01-01T00:00:00.000Z');
       const result = stringify({ date }, {
-        serializeDate: (d) => d.toISOString().split('T')[0]
+        serializeDate: (d) => d.toISOString().split('T')[0]!
       });
       expect(result).toBe('date=2024-01-01');
     });

@@ -20,8 +20,8 @@ npm run test:coverage # Run tests with enforced coverage thresholds
 npm run test:package # Pack, install and smoke-test the published archive (ESM, CJS, types)
 npm run typecheck    # Type-check src and tests
 npm run test:watch   # Run tests in watch mode
-jest parser.test.ts  # Run a specific test file
-jest -t "parse"      # Run tests matching pattern
+npx vitest run tests/unit/parser.test.ts  # Run a specific test file
+npx vitest run -t "parse"                # Run tests matching pattern
 ```
 
 ### Code Quality
@@ -109,7 +109,7 @@ The codebase follows a modular architecture with clear separation of concerns:
 
 ### Testing Requirements
 
-- Coverage thresholds are enforced in jest.config.js (`npm run test:coverage`)
+- Coverage thresholds are enforced in vitest.config.ts (`npm run test:coverage`)
 - Tests are in `tests/unit/` for individual modules
 - Integration tests in `tests/integration/` for end-to-end scenarios
 - Each module has corresponding test file (e.g., `parser.ts` → `parser.test.ts`)
@@ -117,8 +117,8 @@ The codebase follows a modular architecture with clear separation of concerns:
 ### Build Output
 
 The package builds to `dist/` with tsup:
-- CommonJS output (`index.js`, types `index.d.ts`)
-- ESM output (`index.mjs`, types `index.d.mts`)
+- ESM output (`index.js`, types `index.d.ts`)
+- CommonJS output (`index.cjs`, types `index.d.cts`)
 - Source maps for debugging
 
 ### Common Development Tasks

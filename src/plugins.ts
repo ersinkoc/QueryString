@@ -1,4 +1,4 @@
-import { QueryStringPlugin, ParseOptions, StringifyOptions, ParsedQuery } from './types';
+import { type QueryStringPlugin, type ParseOptions, type StringifyOptions, type ParsedQuery } from './types';
 import { setOwn } from './utils/object';
 
 interface GlobalWithEncoding {

@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 // The README TypeScript example must compile (checked by `npm run typecheck`) and run.
 import querystring, { q, schema } from '../../src';
 

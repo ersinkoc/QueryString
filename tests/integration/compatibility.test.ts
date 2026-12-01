@@ -1,3 +1,5 @@
+import { describe, it, expect } from 'vitest';
+import pkg from '../../package.json';
 import querystring, { parse, stringify, QueryBuilder, q, schema, PluginManager, timestampPlugin, lowercaseKeysPlugin } from '../../src';
 
 describe('Integration Tests', () => {
@@ -21,7 +23,7 @@ describe('Integration Tests', () => {
 
       const stringified = stringify(obj, { 
         arrayFormat: 'brackets',
-        serializeDate: (d) => d.toISOString().split('T')[0]
+        serializeDate: (d) => d.toISOString().split('T')[0]!
       });
       
       const parsed = parse(stringified, {
@@ -254,8 +256,8 @@ describe('Integration Tests', () => {
       expect(querystring.QueryBuilder).toBe(QueryBuilder);
       expect(querystring.q).toBe(q);
       expect(querystring.schema).toBe(schema);
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      expect(querystring.version).toBe(require('../../package.json').version);
+       
+      expect(querystring.version).toBe(pkg.version);
     });
   });
 

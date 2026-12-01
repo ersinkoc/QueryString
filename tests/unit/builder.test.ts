@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach } from 'vitest';
 import { QueryBuilder } from '../../src/builder';
 
 describe('QueryBuilder', () => {
@@ -138,7 +139,7 @@ describe('QueryBuilder', () => {
     });
 
     it('should map values', () => {
-      const result = builder.map((value, key) => `${key}:${value}`);
+      const result = builder.map((value, key) => `${key}:${String(value)}`);
       expect(result).toEqual(['foo:bar', 'baz:qux', 'num:42']);
     });
 

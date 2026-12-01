@@ -1,4 +1,4 @@
-import { QueryValue } from '../types';
+import { type QueryValue } from '../types';
 
 export function isObject(obj: unknown): obj is Record<string, unknown> {
   return obj !== null && typeof obj === 'object' && !Array.isArray(obj);
@@ -40,7 +40,7 @@ export function merge(target: Record<string, QueryValue>, source: Record<string,
   }
 
   if (!isObject(target)) {
-    return Object.assign({}, { 0: target }, source) as unknown as Record<string, QueryValue>;
+    return Object.assign({}, { 0: target }, source);
   }
 
   const mergeTarget: Record<string, QueryValue> = {};
@@ -49,7 +49,7 @@ export function merge(target: Record<string, QueryValue>, source: Record<string,
   }
   
   if (Array.isArray(source) && !Array.isArray(target)) {
-    return source as unknown as Record<string, QueryValue>;
+    return source;
   }
 
   Object.keys(source).forEach((key) => {
@@ -60,7 +60,7 @@ export function merge(target: Record<string, QueryValue>, source: Record<string,
       if (Array.isArray(targetValue) && Array.isArray(value)) {
         mergeTarget[key] = targetValue.concat(value);
       } else if (isObject(targetValue) && isObject(value)) {
-        mergeTarget[key] = merge(targetValue as Record<string, QueryValue>, value as Record<string, QueryValue>, options);
+        mergeTarget[key] = merge(targetValue, value, options);
       } else {
         mergeTarget[key] = value;
       }
@@ -111,7 +111,7 @@ export function getDepth(obj: unknown, currentDepth = 0): number {
   } else {
     for (const key in obj) {
       if (hasOwn(obj, key)) {
-        const depth = getDepth((obj as Record<string, unknown>)[key], currentDepth + 1);
+        const depth = getDepth((obj)[key], currentDepth + 1);
         maxDepth = Math.max(maxDepth, depth);
       }
     }
@@ -129,7 +129,7 @@ export function flattenObject(obj: Record<string, unknown>, prefix = '', allowDo
       const newKey = prefix ? (allowDots ? `${prefix}.${key}` : `${prefix}[${key}]`) : key;
 
       if (isObject(value)) {
-        Object.assign(flattened, flattenObject(value as Record<string, unknown>, newKey, allowDots));
+        Object.assign(flattened, flattenObject(value, newKey, allowDots));
       } else if (Array.isArray(value)) {
         for (let i = 0; i < value.length; i++) {
           const arrayKey = `${newKey}[${i}]`;
@@ -157,8 +157,8 @@ export function unflattenObject(obj: Record<string, unknown>, allowDots = false)
       let current: Record<string, unknown> = result;
 
       for (let i = 0; i < keys.length - 1; i++) {
-        const k = keys[i];
-        const nextKey = keys[i + 1];
+        const k = keys[i]!;
+        const nextKey = keys[i + 1]!;
         const isArrayIndex = /^\d+$/.test(nextKey);
 
         if (!hasOwn(current, k)) {
@@ -168,7 +168,7 @@ export function unflattenObject(obj: Record<string, unknown>, allowDots = false)
         current = current[k] as Record<string, unknown>;
       }
 
-      const lastKey = keys[keys.length - 1];
+      const lastKey = keys[keys.length - 1]!;
       current[lastKey] = obj[key];
     }
   }

@@ -1,4 +1,4 @@
-import { BaseSchema, SchemaType } from './index';
+import { type BaseSchema, type SchemaType } from './index';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Infer<T extends BaseSchema<any>> = T extends BaseSchema<infer U> ? U : never;

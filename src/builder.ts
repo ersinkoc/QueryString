@@ -1,4 +1,4 @@
-import { QueryBuilderOptions, ParsedQuery, StringifyOptions, Primitive } from './types';
+import { type QueryBuilderOptions, type ParsedQuery, type StringifyOptions, type Primitive } from './types';
 import { stringify, stringifyUrl } from './stringifier';
 import { parse, parseUrl } from './parser';
 import { isObject, merge, hasOwn, setOwn } from './utils/object';
@@ -144,13 +144,13 @@ export class QueryBuilder {
       otherQuery = other;
     }
     
-    this.query = merge(this.query, otherQuery) as ParsedQuery;
+    this.query = merge(this.query, otherQuery);
     return this;
   }
 
   clone(): QueryBuilder {
     const cloned = new QueryBuilder(this.options);
-    cloned.query = JSON.parse(JSON.stringify(this.query));
+    cloned.query = JSON.parse(JSON.stringify(this.query)) as ParsedQuery;
     return cloned;
   }
 

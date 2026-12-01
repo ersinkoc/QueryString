@@ -1,4 +1,4 @@
-import { SecurityOptions, ParsedQuery, ParseOptions } from './types';
+import { type SecurityOptions, type ParsedQuery, type ParseOptions } from './types';
 import { getDepth, hasOwn } from './utils/object';
 import { parse } from './parser';
 
@@ -165,7 +165,7 @@ export function hasPrototypePollution(obj: unknown): boolean {
     }
   } else {
     // Check for prototype pollution by looking for dangerous properties in prototype chain
-    const proto = Object.getPrototypeOf(obj);
+    const proto = Object.getPrototypeOf(obj) as Record<string, unknown> | null;
     if (proto && proto !== Object.prototype) {
       // If the prototype has been modified, check for dangerous properties
       const protoProps = Object.getOwnPropertyNames(proto);

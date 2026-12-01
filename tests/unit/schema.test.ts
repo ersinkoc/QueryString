@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { q, schema, validate, isValid } from '../../src/schema';
 
 describe('Schema Validation', () => {
@@ -617,7 +618,7 @@ describe('Schema Validation', () => {
       const result = schema.safeParse(123);
       expect(result.success).toBe(false);
       expect(result.errors).toBeDefined();
-      expect(result.errors![0].message).toContain('Expected string');
+      expect(result.errors![0]!.message).toContain('Expected string');
     });
   });
 

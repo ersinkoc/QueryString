@@ -1,3 +1,5 @@
+import { describe, it, expect } from 'vitest';
+import pkg from '../../package.json';
 import querystring, { PluginManager, timestampPlugin, lowercaseKeysPlugin } from '../../src';
 
 describe('Main querystring export', () => {
@@ -121,8 +123,8 @@ describe('Main querystring export', () => {
     });
 
     it('should export the package.json version', () => {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      expect(querystring.version).toBe(require('../../package.json').version);
+       
+      expect(querystring.version).toBe(pkg.version);
     });
   });
 });

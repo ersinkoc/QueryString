@@ -1,4 +1,4 @@
-const querystring = require('../dist/index.js');
+const querystring = require('../dist/index.cjs');
 
 console.log('@oxog/querystring Performance Benchmark\n');
 

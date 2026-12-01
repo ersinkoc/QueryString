@@ -1,4 +1,4 @@
-import { StringifyOptions, ArrayFormat } from './types';
+import { type StringifyOptions, type ArrayFormat } from './types';
 import { encode, isValidDate } from './utils/encoding';
 import { isObject, hasOwn } from './utils/object';
 
@@ -87,7 +87,7 @@ export function stringify(obj: unknown, options?: StringifyOptions): string {
   } else if (Array.isArray(filter)) {
     const filtered: Record<string, unknown> = {};
     for (const key of filter) {
-      if (hasOwn(obj as object, String(key))) {
+      if (hasOwn(obj, String(key))) {
         filtered[String(key)] = (obj as Record<string, unknown>)[String(key)];
       }
     }
@@ -217,6 +217,7 @@ function stringifyEntry(fullKey: string, value: unknown, ctx: Context): void {
     return;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- other values are stringified as 1.x did
   pairs.push(`${ctx.encodeKey(fullKey)}=${ctx.encodeValue(String(value))}`);
 }
 
@@ -267,6 +268,7 @@ function stringifyArray(fullKey: string, values: unknown[], ctx: Context): void 
       }
       return;
     }
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- other values are stringified as 1.x did
     items.push({ index, value: String(item) });
   });
 

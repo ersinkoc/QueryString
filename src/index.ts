@@ -32,7 +32,7 @@ import { QueryBuilder as _QueryBuilder } from './builder';
 import { q as _q, schema as _schema, validate as _validate, isValid as _isValid } from './schema';
 import { PluginManager } from './plugins';
 import { createSecureParser } from './security';
-import { ParseOptions, StringifyOptions, QueryBuilderOptions, SecurityOptions, ParsedQuery } from './types';
+import { type ParseOptions, type StringifyOptions, type QueryBuilderOptions, type SecurityOptions, type ParsedQuery } from './types';
 
 const defaultPluginManager = new PluginManager();
 

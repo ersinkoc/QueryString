@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import {
   parseArrayFormat,
   joinArrayFormat,
@@ -265,6 +266,7 @@ describe('Array utilities', () => {
 
     it('should detect arrays with deleted elements', () => {
       const arr = ['a', 'b', 'c'];
+      // eslint-disable-next-line @typescript-eslint/no-array-delete -- the test needs a hole in the array
       delete arr[1];
       expect(isSparseArray(arr)).toBe(true);
     });

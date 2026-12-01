@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import {
   isObject,
   hasOwn,
@@ -127,7 +128,7 @@ describe('Object utilities', () => {
       const source = ['item1', 'item2'];
       
       // Test the specific line 36 that returns source directly when it's an object
-      const result = merge(target as any, source as any);
+      const result = merge(target, source as any);
       // Array sources go through non-object path due to isObject check
       expect(result).toEqual({ '2': ['item1', 'item2'], existing: 'value' });
     });

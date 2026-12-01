@@ -1,17 +1,17 @@
 import {
-  SchemaType,
-  BaseSchema,
-  StringSchema,
-  NumberSchema,
-  BooleanSchema,
-  DateSchema,
-  ArraySchema,
-  ObjectSchema,
-  EnumSchema,
-  UnionSchema,
-  OptionalSchema,
-  NullableSchema,
-  SchemaValidationResult,
+  type SchemaType,
+  type BaseSchema,
+  type StringSchema,
+  type NumberSchema,
+  type BooleanSchema,
+  type DateSchema,
+  type ArraySchema,
+  type ObjectSchema,
+  type EnumSchema,
+  type UnionSchema,
+  type OptionalSchema,
+  type NullableSchema,
+  type SchemaValidationResult,
 } from './types';
 import { hasOwn, setOwn } from './utils/object';
 
@@ -54,9 +54,8 @@ abstract class BaseSchemaImpl<T> implements BaseSchema<T> {
   }
 
   transform<U>(fn: (value: T) => U): BaseSchema<U> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const schema = this as any;
-    schema._transforms.push(fn);
+    const schema = this as unknown as BaseSchemaImpl<U>;
+    (this._transforms as Array<(value: T) => U>).push(fn);
     return schema;
   }
 
@@ -65,14 +64,13 @@ abstract class BaseSchemaImpl<T> implements BaseSchema<T> {
     return this;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  protected applyTransforms(value: T): any {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let result: any = value;
+  /** Runs the transforms; parse() declares the result as T (transform() retypes the schema). */
+  protected applyTransforms(value: T): T {
+    let result: unknown = value;
     for (const transform of this._transforms) {
-      result = transform(result);
+      result = transform(result as T);
     }
-    return result;
+    return result as T;
   }
 
   protected applyRefinements(value: T): void {
@@ -428,15 +426,16 @@ class ArraySchemaImpl<T> extends BaseSchemaImpl<T[]> implements ArraySchema<T> {
       throw new Error('Array must not be empty');
     }
 
-    const parsed = this._itemSchema
+    const parsed = (this._itemSchema
       ? value.map((item, index) => {
           try {
             return this._itemSchema!.parse(item);
           } catch (error) {
+            // eslint-disable-next-line preserve-caught-error -- the message carries the cause; a `cause` property would change the 1.x error
             throw new Error(`Invalid item at index ${index}: ${error instanceof Error ? error.message : 'Unknown error'}`);
           }
         })
-      : value;
+      : value) as T[];
 
     this.applyRefinements(parsed);
     return this.applyTransforms(parsed);
@@ -488,6 +487,7 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
         try {
           result[key] = schema.parse(input[key]);
         } catch (error) {
+          // eslint-disable-next-line preserve-caught-error -- the message carries the cause; a `cause` property would change the 1.x error
           throw new Error(`Invalid value for key "${key}": ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
       }
@@ -502,6 +502,7 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
             try {
               setOwn(result, key, this._catchall.parse(input[key]));
             } catch (error) {
+              // eslint-disable-next-line preserve-caught-error -- the message carries the cause; a `cause` property would change the 1.x error
               throw new Error(`Invalid value for key "${key}": ${error instanceof Error ? error.message : 'Unknown error'}`);
             }
           }
@@ -518,10 +519,9 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
   }
 
   shape<S extends Record<string, SchemaType>>(shape: S): ObjectSchema<{ [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    this._shape = shape as any;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this as any;
+     
+    this._shape = shape;
+    return this as unknown as ObjectSchema<{ [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }>;
   }
 
   strict(): this {
@@ -556,7 +556,7 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
     const newShape: Record<string, BaseSchema<unknown>> = {};
     for (const key of keys) {
       if (key in this._shape) {
-        newShape[key as string] = this._shape[key as string];
+        newShape[key as string] = this._shape[key as string]!;
       }
     }
 
@@ -587,8 +587,8 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
   extend<S extends Record<string, SchemaType>>(extension: S): ObjectSchema<T & { [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }> {
     const newShape = { ...(this._shape || {}), ...extension };
     const schema = new ObjectSchemaImpl<T & { [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }>();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    schema._shape = newShape as any;
+     
+    schema._shape = newShape;
     return schema;
   }
 
@@ -602,8 +602,8 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
 
   partial(): ObjectSchema<Partial<T>> {
     if (!this._shape) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return this as any;
+       
+      return this;
     }
 
     const newShape: Record<string, BaseSchema<unknown>> = {};
@@ -617,13 +617,11 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
   }
 
   deepPartial(): ObjectSchema<DeepPartial<T>> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this as any;
+    return this as unknown as ObjectSchema<DeepPartial<T>>;
   }
 
   required(): ObjectSchema<Required<T>> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return this as any;
+    return this as unknown as ObjectSchema<Required<T>>;
   }
 }
 
@@ -642,6 +640,7 @@ class EnumSchemaImpl<T extends readonly [string, ...string[]]> extends BaseSchem
     }
 
     if (!this.options.includes(value as string)) {
+      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- any input is shown as given (1.x message)
       throw new Error(`Expected one of ${this.options.join(', ')}, got ${value}`);
     }
 
@@ -740,6 +739,7 @@ export const q = {
       type = 'literal' as const;
       parse(input: unknown): T {
         if (input !== value) {
+          // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- any input is shown as given (1.x message)
           throw new Error(`Expected ${value}, got ${input}`);
         }
         return value;
@@ -794,7 +794,7 @@ export const q = {
         if (value !== undefined) {
           throw new Error(`Expected void, got ${typeof value}`);
         }
-        return undefined as void;
+        return undefined;
       }
     })();
   },

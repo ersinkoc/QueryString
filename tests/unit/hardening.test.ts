@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach } from 'vitest';
 import querystring, {
   parse,
   stringify,
@@ -453,7 +454,7 @@ describe('schema', () => {
 
   it('passthrough/no-shape copies keep a __proto__ key as data', () => {
     const input = JSON.parse('{"__proto__":{"admin":true}}');
-    const result = q.object().parse(input) as Record<string, unknown>;
+    const result = q.object().parse(input);
     expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
     expect(result.admin).toBeUndefined();
   });

@@ -4,12 +4,12 @@
   "description": "Examples for @oxog/querystring",
   "private": true,
   "scripts": {
-    "basic": "node basic-usage/index.js",
-    "advanced": "node advanced-usage/index.js",
+    "basic": "node basic-usage/index.cjs",
+    "advanced": "node advanced-usage/index.cjs",
     "typescript": "ts-node typescript-usage/index.ts",
-    "plugin": "node plugin-example/custom-plugin.js",
-    "migrate-qs": "node migration/from-qs.js",
-    "migrate-query-string": "node migration/from-query-string.js"
+    "plugin": "node plugin-example/custom-plugin.cjs",
+    "migrate-qs": "node migration/from-qs.cjs",
+    "migrate-query-string": "node migration/from-query-string.cjs"
   },
   "dependencies": {
     "@oxog/querystring": "file:.."

@@ -48,7 +48,7 @@ export function encode(
     let c = string.charCodeAt(i);
 
     if (isUnreserved(c, allowBrackets)) {
-      out.push(string[i]);
+      out.push(string[i]!);
       continue;
     }
 
@@ -58,13 +58,13 @@ export function encode(
     }
 
     if (c < 0x80) {
-      out.push(hexTable[c]);
+      out.push(hexTable[c]!);
       continue;
     }
 
     if (charset === 'iso-8859-1') {
       if (c <= 0xFF) {
-        out.push(hexTable[c]);
+        out.push(hexTable[c]!);
         continue;
       }
       const codePoint = string.codePointAt(i) as number;
@@ -76,7 +76,7 @@ export function encode(
     }
 
     if (c < 0x800) {
-      out.push(hexTable[0xC0 | (c >> 6)] + hexTable[0x80 | (c & 0x3F)]);
+      out.push(hexTable[0xC0 | (c >> 6)]! + hexTable[0x80 | (c & 0x3F)]!);
       continue;
     }
 
@@ -86,10 +86,10 @@ export function encode(
         i += 1;
         c = 0x10000 + (((c & 0x3FF) << 10) | (next & 0x3FF));
         out.push(
-          hexTable[0xF0 | (c >> 18)] +
-          hexTable[0x80 | ((c >> 12) & 0x3F)] +
-          hexTable[0x80 | ((c >> 6) & 0x3F)] +
-          hexTable[0x80 | (c & 0x3F)]
+          hexTable[0xF0 | (c >> 18)]! +
+          hexTable[0x80 | ((c >> 12) & 0x3F)]! +
+          hexTable[0x80 | ((c >> 6) & 0x3F)]! +
+          hexTable[0x80 | (c & 0x3F)]!
         );
         continue;
       }
@@ -101,9 +101,9 @@ export function encode(
     }
 
     out.push(
-      hexTable[0xE0 | (c >> 12)] +
-      hexTable[0x80 | ((c >> 6) & 0x3F)] +
-      hexTable[0x80 | (c & 0x3F)]
+      hexTable[0xE0 | (c >> 12)]! +
+      hexTable[0x80 | ((c >> 6) & 0x3F)]! +
+      hexTable[0x80 | (c & 0x3F)]!
     );
   }
 
@@ -153,7 +153,7 @@ function decodePercentRun(run: string): string {
  */
 function decodeUtf8Lenient(run: string): string {
   const count = run.length / 3;
-  const bytes: number[] = new Array(count);
+  const bytes: number[] = new Array<number>(count);
   for (let i = 0; i < count; i++) {
     bytes[i] = parseInt(run.slice(i * 3 + 1, i * 3 + 3), 16);
   }
@@ -161,7 +161,7 @@ function decodeUtf8Lenient(run: string): string {
   let out = '';
   let i = 0;
   while (i < count) {
-    const b0 = bytes[i];
+    const b0 = bytes[i]!;
     let needed = 0;
     let min = 0;
     let codePoint = 0;
@@ -219,7 +219,7 @@ export function isNonASCII(str: string): boolean {
 }
 
 export function interpretNumericEntities(str: string): string {
-  return str.replace(/&#(\d{1,7});/g, (match, entity) => {
+  return str.replace(/&#(\d{1,7});/g, (match, entity: string) => {
     const code = parseInt(entity, 10);
     return code <= 0x10FFFF ? String.fromCodePoint(code) : match;
   });

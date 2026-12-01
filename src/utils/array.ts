@@ -1,4 +1,4 @@
-import { ArrayFormat, QueryValue, Primitive } from '../types';
+import { type ArrayFormat, type QueryValue, type Primitive } from '../types';
 
 export function joinArrayFormat(
   key: string,
@@ -12,12 +12,15 @@ export function joinArrayFormat(
 
   switch (format) {
     case 'brackets':
+      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- joins any value as 1.x did
       return values.map((value) => `${key}[]=${value}`);
     
     case 'indices':
+      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- joins any value as 1.x did
       return values.map((value, index) => `${key}[${index}]=${value}`);
     
     case 'repeat':
+      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- joins any value as 1.x did
       return values.map((value) => `${key}=${value}`);
     
     case 'comma':
@@ -33,6 +36,7 @@ export function joinArrayFormat(
       return [`${key}[]=${values.join(separator)}`];
     
     default:
+      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- joins any value as 1.x did
       return values.map((value) => `${key}=${value}`);
   }
 }
@@ -67,7 +71,7 @@ export function parseArrayFormat(
     
     case 'json':
       try {
-        const parsed = JSON.parse(value);
+        const parsed: unknown = JSON.parse(value);
         return Array.isArray(parsed) ? parsed : value;
       } catch {
         return value;
@@ -117,9 +121,10 @@ export function combineArrayValues(existing: QueryValue, newValue: QueryValue): 
   }
 
   if (Array.isArray(newValue)) {
-    return [existing as Primitive].concat(newValue as Primitive[]);
+    return [existing as Primitive].concat(newValue);
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- tsc rejects the array without them
   return [existing as Primitive, newValue as Primitive];
 }
 
