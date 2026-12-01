@@ -17,7 +17,8 @@
 //   { "attwIgnore": ["false-cjs"] }  attw rules to ignore (explain why in a comment)
 //   { "patternSamples": { "./languages/*": ["javascript", "python"] } }
 //                                    values to check a subpath pattern with (required per pattern)
-//   { "typeOnly": ["./types"] }      entries that are empty at runtime (declarations only)
+//   { "typeOnly": ["./types"] }      entries with no runtime exports (declarations or side effects only)
+//   { "install": ["react-dom@^19"] }  extra packages the smoke tests need in the scratch project
 // An entry whose exports target has no CommonJS file (no "require" condition and
 // no .cjs default) is treated as ESM-only automatically.
 import { execFileSync } from 'node:child_process';
@@ -40,7 +41,9 @@ const env = Object.fromEntries(
     ([name]) => !inherited.has(name.toLowerCase()),
   ),
 );
-const run = (command, args, cwd) => execFileSync(command, args, { cwd, stdio: 'inherit', env });
+// npm.cmd (and other .cmd shims) can only be started through a shell on Windows
+const run = (command, args, cwd) =>
+  execFileSync(command, args, { cwd, stdio: 'inherit', env, shell: process.platform === 'win32' && command.endsWith('.cmd') });
 const bin = (name) => join(root, 'node_modules', '.bin', process.platform === 'win32' ? `${name}.cmd` : name);
 
 /** Whether an exports target offers a CommonJS file. */
@@ -53,7 +56,8 @@ function hasCjs(target) {
 const exportsMap = manifest.exports ?? { '.': manifest.main ?? './index.js' };
 const typeOnly = new Set(options.typeOnly ?? []);
 const entries = Object.entries(exportsMap)
-  .filter(([key]) => key !== './package.json')
+  // "./package.json" is metadata; a null target blocks a subpath on purpose
+  .filter(([key, target]) => key !== './package.json' && target !== null)
   .flatMap(([key, target]) => {
     if (!key.includes('*')) return [[key, target]];
     const samples = options.patternSamples?.[key];
@@ -100,7 +104,8 @@ try {
   writeFileSync(join(project, 'package.json'), '{"private":true}');
   // Optional peers (e.g. framework adapters) are installed so every entry point can load.
   const peers = Object.keys(manifest.peerDependencies ?? {}).map((name) => `${name}@${manifest.peerDependencies[name]}`);
-  run(npm, ['install', '--prefer-offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', archivePath, ...peers], project);
+  const extra = options.install ?? [];
+  run(npm, ['install', '--prefer-offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', archivePath, ...peers, ...extra], project);
 
   writeFileSync(
     join(project, 'check.mjs'),
