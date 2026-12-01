@@ -15,6 +15,9 @@
 // Per-package options in package.json under "oxog.packageCheck":
 //   { "esmOnly": true }              the package ships no CommonJS build at all
 //   { "attwIgnore": ["false-cjs"] }  attw rules to ignore (explain why in a comment)
+//   { "patternSamples": { "./languages/*": ["javascript", "python"] } }
+//                                    values to check a subpath pattern with (required per pattern)
+//   { "typeOnly": ["./types"] }      entries that are empty at runtime (declarations only)
 // An entry whose exports target has no CommonJS file (no "require" condition and
 // no .cjs default) is treated as ESM-only automatically.
 import { execFileSync } from 'node:child_process';
@@ -48,12 +51,20 @@ function hasCjs(target) {
   return Object.entries(target).some(([condition, value]) => condition !== 'import' && condition !== 'types' && hasCjs(value));
 }
 const exportsMap = manifest.exports ?? { '.': manifest.main ?? './index.js' };
+const typeOnly = new Set(options.typeOnly ?? []);
 const entries = Object.entries(exportsMap)
   .filter(([key]) => key !== './package.json')
+  .flatMap(([key, target]) => {
+    if (!key.includes('*')) return [[key, target]];
+    const samples = options.patternSamples?.[key];
+    if (!samples?.length) throw new Error(`Add oxog.packageCheck.patternSamples["${key}"] (values to check the pattern with)`);
+    return samples.map((sample) => [key.replace('*', sample), target]);
+  })
   .map(([key, target]) => ({
     subpath: key,
     specifier: key === '.' ? manifest.name : `${manifest.name}/${key.slice(2)}`,
     cjs: !options.esmOnly && hasCjs(target),
+    typeOnly: typeOnly.has(key),
   }));
 const cjsEntries = entries.filter((e) => e.cjs);
 const esmOnlyEntries = entries.filter((e) => !e.cjs);
@@ -94,7 +105,7 @@ try {
   writeFileSync(
     join(project, 'check.mjs'),
     `${entries.map((e, i) => `import * as m${i} from '${e.specifier}';`).join('\n')}\n` +
-      `${entries.map((e, i) => `if (Object.keys(m${i}).length === 0) throw new Error('${e.specifier}: no ESM exports');`).join('\n')}\n` +
+      `${entries.map((e, i) => (e.typeOnly ? '' : `if (Object.keys(m${i}).length === 0) throw new Error('${e.specifier}: no ESM exports');`)).join('\n')}\n` +
       `console.log('ESM ok (${entries.length} entries)');\n`,
   );
   run(process.execPath, ['check.mjs'], project);
@@ -104,7 +115,7 @@ try {
   if (cjsEntries.length) {
     writeFileSync(
       join(project, 'check.cjs'),
-      `${cjsEntries.map((e) => `if (Object.keys(require('${e.specifier}')).length === 0) throw new Error('${e.specifier}: no CJS exports');`).join('\n')}\nconsole.log('CJS ok (${cjsEntries.length} entries)');\n`,
+      `${cjsEntries.map((e) => (e.typeOnly ? `require('${e.specifier}');` : `if (Object.keys(require('${e.specifier}')).length === 0) throw new Error('${e.specifier}: no CJS exports');`)).join('\n')}\nconsole.log('CJS ok (${cjsEntries.length} entries)');\n`,
     );
     run(process.execPath, ['check.cjs'], project);
     // (no ES export syntax in a .cts under verbatimModuleSyntax; referencing the imports is enough)
