@@ -347,7 +347,8 @@ try {
 - `maxKeys` - Maximum number of keys (DoS protection)
 - `maxDepth` - Maximum object depth
 - `allowPrototypes` - Allow __proto__, constructor, prototype keys. When `false` (and `sanitize` is off) input that uses them is rejected
-- `sanitize` - Strip common XSS patterns and HTML-escape values
+- `sanitize` - Strip common XSS patterns and HTML-escape string keys and values. Numbers, booleans,
+  `null` and `Date` values (from `parseNumbers`, `parseBooleans`, `strictNullHandling`, `parseDates`) are kept as they are
 
 `parse()` itself never writes to `Object.prototype` or changes the prototype of the objects it returns,
 whatever the options. `sanitizeInput()` / `detectXSS()` are best-effort pattern filters, not a complete

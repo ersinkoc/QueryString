@@ -253,8 +253,12 @@ export function secureStringify(obj: unknown, options: SecurityOptions = {}): st
 }
 
 function sanitizeObjectData(obj: unknown): unknown {
-  if (!obj || typeof obj !== 'object') {
-    return typeof obj === 'string' ? sanitizeInput(obj) : String(obj);
+  // Only text can carry markup: strings are sanitized, every other primitive is kept as it is.
+  if (typeof obj === 'string') {
+    return sanitizeInput(obj);
+  }
+  if (obj === null || typeof obj !== 'object') {
+    return obj;
   }
 
   if (Array.isArray(obj)) {

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `sanitize: true` (`createSecureParser()`, `secureStringify()`) only sanitizes strings now.
+  Numbers, booleans and `null` are kept as they are instead of being turned into the
+  strings `'42'`, `'true'` and `'null'`, so `parseNumbers`, `parseBooleans` and
+  `strictNullHandling` work together with `sanitize`. `undefined` values are dropped by
+  `secureStringify()` as they are without `sanitize` (previously `'undefined'`). If you
+  relied on sanitized results containing only strings, convert the values yourself.
+
 ## [1.2.1] - 2026-12-02
 
 ### Fixed

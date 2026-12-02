@@ -306,11 +306,19 @@ describe('Security', () => {
       expect(parsed.items[1]).toBe('safe');
     });
 
-    it('should handle non-string values during sanitization', () => {
-      const obj = { str: 'text', num: 42, bool: true, nil: null };
+    it('keeps non-string values as they are during sanitization', () => {
+      const obj = { str: '<b>', num: 42, zero: 0, bool: true, off: false, nil: null, list: [1, '<i>', null] };
       const result = secureStringify(obj, { sanitize: true });
       const parsed = JSON.parse(result);
-      expect(parsed).toEqual({ str: 'text', num: '42', bool: 'true', nil: 'null' });
+      expect(parsed).toEqual({
+        str: '&lt;b&gt;',
+        num: 42,
+        zero: 0,
+        bool: true,
+        off: false,
+        nil: null,
+        list: [1, '&lt;i&gt;', null],
+      });
     });
   });
 
@@ -335,6 +343,15 @@ describe('Security', () => {
       const secureParser = createSecureParser(parse, { sanitize: true });
       const result = secureParser('comment=<script>alert(1)</script>');
       expect(result.comment).not.toContain('<script>');
+    });
+
+    it('keeps parsed numbers, booleans and nulls when sanitizing', () => {
+      const result = createSecureParser({ sanitize: true })('n=42&b=true&z&s=<b>', {
+        parseNumbers: true,
+        parseBooleans: true,
+        strictNullHandling: true,
+      });
+      expect(result).toEqual({ n: 42, b: true, z: null, s: '&lt;b&gt;' });
     });
 
     it('keeps Date values (parseDates) when sanitizing', () => {
