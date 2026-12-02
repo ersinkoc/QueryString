@@ -6,7 +6,7 @@ import {
   hasPrototypePollution,
   detectXSS,
   secureStringify,
-  createSecureParser
+  createSecureParser,
 } from '../../src/security';
 import { parse } from '../../src/parser';
 
@@ -139,7 +139,7 @@ describe('Security', () => {
         value: {},
         enumerable: true,
         configurable: true,
-        writable: true
+        writable: true,
       });
       expect(hasPrototypePollution(obj)).toBe(true);
     });
@@ -158,7 +158,7 @@ describe('Security', () => {
         value: {},
         enumerable: true,
         configurable: true,
-        writable: true
+        writable: true,
       });
       expect(hasPrototypePollution({ nested: nestedObj })).toBe(true);
     });
@@ -169,7 +169,7 @@ describe('Security', () => {
         value: {},
         enumerable: true,
         configurable: true,
-        writable: true
+        writable: true,
       });
       expect(hasPrototypePollution([objInArray])).toBe(true);
     });
@@ -188,7 +188,7 @@ describe('Security', () => {
     it('should detect prototype pollution at object level', () => {
       const obj = {
         safe: 'value',
-        __proto__: { polluted: true }
+        __proto__: { polluted: true },
       };
       expect(hasPrototypePollution(obj)).toBe(true);
     });
@@ -197,8 +197,8 @@ describe('Security', () => {
       const obj = {
         safe: 'value',
         nested: {
-          constructor: { prototype: { polluted: true } }
-        }
+          constructor: { prototype: { polluted: true } },
+        },
       };
       expect(hasPrototypePollution(obj)).toBe(true);
     });
@@ -230,12 +230,12 @@ describe('Security', () => {
     });
 
     it('should handle non-string values in XSS detection', () => {
-      const obj = { 
+      const obj = {
         str: '<script>alert(1)</script>',
         num: 123,
         bool: true,
         nul: null,
-        obj: { nested: 'value' }
+        obj: { nested: 'value' },
       };
       const vulnerabilities = detectXSS(obj);
       expect(vulnerabilities).toEqual(['str']); // only string values are checked
@@ -251,8 +251,8 @@ describe('Security', () => {
       const obj = {
         xss1: '<script>alert(1)</script>',
         nested: {
-          xss2: 'javascript:alert(2)'
-        }
+          xss2: 'javascript:alert(2)',
+        },
       };
       const vulnerabilities = detectXSS(obj);
       expect(vulnerabilities).toContain('xss1');
@@ -307,7 +307,15 @@ describe('Security', () => {
     });
 
     it('keeps non-string values as they are during sanitization', () => {
-      const obj = { str: '<b>', num: 42, zero: 0, bool: true, off: false, nil: null, list: [1, '<i>', null] };
+      const obj = {
+        str: '<b>',
+        num: 42,
+        zero: 0,
+        bool: true,
+        off: false,
+        nil: null,
+        list: [1, '<i>', null],
+      };
       const result = secureStringify(obj, { sanitize: true });
       const parsed = JSON.parse(result);
       expect(parsed).toEqual({
@@ -356,12 +364,16 @@ describe('Security', () => {
 
     it('keeps Date values (parseDates) when sanitizing', () => {
       const iso = '2024-01-02T03:04:05.000Z';
-      const result = createSecureParser({ sanitize: true })(`d=${iso}&a[d]=${iso}&s=<b>`, { parseDates: true });
+      const result = createSecureParser({ sanitize: true })(`d=${iso}&a[d]=${iso}&s=<b>`, {
+        parseDates: true,
+      });
       expect(result.d).toBeInstanceOf(Date);
       expect((result.d as unknown as Date).toISOString()).toBe(iso);
       expect((result.a as Record<string, unknown>).d).toBeInstanceOf(Date);
       expect(result.s).toBe('&lt;b&gt;');
-      expect(secureStringify(parse(`d=${iso}`, { parseDates: true }), { sanitize: true })).toBe(`{"d":"${iso}"}`);
+      expect(secureStringify(parse(`d=${iso}`, { parseDates: true }), { sanitize: true })).toBe(
+        `{"d":"${iso}"}`
+      );
     });
 
     it('should combine multiple security checks', () => {
@@ -369,9 +381,9 @@ describe('Security', () => {
         maxKeys: 10,
         maxDepth: 3,
         allowPrototypes: false,
-        sanitize: true
+        sanitize: true,
       });
-      
+
       const result = secureParser('safe=value&another=test');
       expect(result).toEqual({ safe: 'value', another: 'test' });
     });

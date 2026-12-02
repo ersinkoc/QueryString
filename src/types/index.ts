@@ -11,7 +11,11 @@ export interface ParseOptions {
   /** Array indices must be below this to build an array; `a[20]=x` and above become object keys (default 20, as in qs). */
   arrayLimit?: number;
   decode?: boolean;
-  decoder?: (str: string, defaultDecoder: (str: string) => string, charset: 'utf-8' | 'iso-8859-1') => string;
+  decoder?: (
+    str: string,
+    defaultDecoder: (str: string) => string,
+    charset: 'utf-8' | 'iso-8859-1'
+  ) => string;
   charset?: 'utf-8' | 'iso-8859-1';
   charsetSentinel?: boolean;
   interpretNumericEntities?: boolean;
@@ -37,7 +41,12 @@ export interface StringifyOptions {
   strictNullHandling?: boolean;
   skipNulls?: boolean;
   encode?: boolean;
-  encoder?: (str: string, defaultEncoder: (str: string) => string, charset: string, type: 'key' | 'value') => string;
+  encoder?: (
+    str: string,
+    defaultEncoder: (str: string) => string,
+    charset: string,
+    type: 'key' | 'value'
+  ) => string;
   filter?: Array<string | number> | ((prefix: string, value: unknown) => unknown);
   arrayFormat?: ArrayFormat;
   arrayFormatSeparator?: string;
@@ -54,14 +63,8 @@ export interface StringifyOptions {
   comma?: boolean;
 }
 
-export type ArrayFormat = 
-  | 'brackets'
-  | 'indices' 
-  | 'repeat'
-  | 'comma'
-  | 'separator'
-  | 'json'
-  | 'bracket-separator';
+export type ArrayFormat =
+  'brackets' | 'indices' | 'repeat' | 'comma' | 'separator' | 'json' | 'bracket-separator';
 
 export interface TypeCoercionOptions {
   numbers?: boolean;
@@ -185,26 +188,34 @@ export interface ArraySchema<T = unknown> extends BaseSchema<T[]> {
 
 export interface ObjectSchema<T = Record<string, unknown>> extends BaseSchema<T> {
   type: 'object';
-  shape<S extends Record<string, SchemaType>>(shape: S): ObjectSchema<{ [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }>;
+  shape<S extends Record<string, SchemaType>>(
+    shape: S
+  ): ObjectSchema<{ [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }>;
   strict(): this;
   passthrough(): this;
   strip(): this;
   catchall(schema: SchemaType): this;
   pick<K extends keyof T>(keys: K[]): ObjectSchema<Pick<T, K>>;
   omit<K extends keyof T>(keys: K[]): ObjectSchema<Omit<T, K>>;
-  extend<S extends Record<string, SchemaType>>(schema: S): ObjectSchema<T & { [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }>;
+  extend<S extends Record<string, SchemaType>>(
+    schema: S
+  ): ObjectSchema<T & { [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }>;
   merge<S extends Record<string, unknown>>(schema: ObjectSchema<S>): ObjectSchema<T & S>;
   partial(): ObjectSchema<Partial<T>>;
   deepPartial(): ObjectSchema<DeepPartial<T>>;
   required(): ObjectSchema<Required<T>>;
 }
 
-export interface EnumSchema<T extends readonly [string, ...string[]]> extends BaseSchema<T[number]> {
+export interface EnumSchema<T extends readonly [string, ...string[]]> extends BaseSchema<
+  T[number]
+> {
   type: 'enum';
   options: T;
 }
 
-export interface UnionSchema<T extends readonly SchemaType[]> extends BaseSchema<T[number] extends BaseSchema<infer U> ? U : never> {
+export interface UnionSchema<T extends readonly SchemaType[]> extends BaseSchema<
+  T[number] extends BaseSchema<infer U> ? U : never
+> {
   type: 'union';
   options: T;
 }
@@ -219,6 +230,8 @@ export interface NullableSchema<T> extends BaseSchema<T | null> {
   innerType: BaseSchema<T>;
 }
 
-type DeepPartial<T> = T extends object ? {
-  [P in keyof T]?: DeepPartial<T[P]>;
-} : T;
+type DeepPartial<T> = T extends object
+  ? {
+      [P in keyof T]?: DeepPartial<T[P]>;
+    }
+  : T;

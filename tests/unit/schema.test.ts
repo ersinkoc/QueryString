@@ -44,7 +44,9 @@ describe('Schema Validation', () => {
 
     it('should validate UUID', () => {
       const schema = q.string().uuid();
-      expect(schema.parse('123e4567-e89b-12d3-a456-426614174000')).toBe('123e4567-e89b-12d3-a456-426614174000');
+      expect(schema.parse('123e4567-e89b-12d3-a456-426614174000')).toBe(
+        '123e4567-e89b-12d3-a456-426614174000'
+      );
       expect(() => schema.parse('not-a-uuid')).toThrow('does not match pattern');
     });
 
@@ -307,68 +309,94 @@ describe('Schema Validation', () => {
     it('should validate object shape', () => {
       const schema = q.object().shape({
         name: q.string(),
-        age: q.number()
+        age: q.number(),
       });
-      
+
       expect(schema.parse({ name: 'John', age: 30 })).toEqual({ name: 'John', age: 30 });
       expect(() => schema.parse({ name: 'John' })).toThrow('Invalid value for key "age"');
       expect(() => schema.parse({ name: 123, age: 30 })).toThrow('Invalid value for key "name"');
     });
 
     it('should handle strict mode', () => {
-      const schema = q.object().shape({
-        name: q.string()
-      }).strict();
-      
+      const schema = q
+        .object()
+        .shape({
+          name: q.string(),
+        })
+        .strict();
+
       expect(() => schema.parse({ name: 'John', extra: 'field' })).toThrow('Unknown key "extra"');
     });
 
     it('should handle passthrough mode', () => {
-      const schema = q.object().shape({
-        name: q.string()
-      }).passthrough();
-      
-      expect(schema.parse({ name: 'John', extra: 'field' })).toEqual({ name: 'John', extra: 'field' });
+      const schema = q
+        .object()
+        .shape({
+          name: q.string(),
+        })
+        .passthrough();
+
+      expect(schema.parse({ name: 'John', extra: 'field' })).toEqual({
+        name: 'John',
+        extra: 'field',
+      });
     });
 
     it('should handle catchall', () => {
-      const schema = q.object().shape({
-        name: q.string()
-      }).catchall(q.number());
-      
+      const schema = q
+        .object()
+        .shape({
+          name: q.string(),
+        })
+        .catchall(q.number());
+
       expect(schema.parse({ name: 'John', age: 30 })).toEqual({ name: 'John', age: 30 });
-      expect(() => schema.parse({ name: 'John', age: 'thirty' })).toThrow('Invalid value for key "age"');
+      expect(() => schema.parse({ name: 'John', age: 'thirty' })).toThrow(
+        'Invalid value for key "age"'
+      );
     });
 
     it('should pick keys', () => {
-      const schema = q.object().shape({
-        name: q.string(),
-        age: q.number(),
-        email: q.string()
-      }).pick(['name', 'email']);
-      
-      expect(schema.parse({ name: 'John', email: 'john@example.com' })).toEqual({ name: 'John', email: 'john@example.com' });
+      const schema = q
+        .object()
+        .shape({
+          name: q.string(),
+          age: q.number(),
+          email: q.string(),
+        })
+        .pick(['name', 'email']);
+
+      expect(schema.parse({ name: 'John', email: 'john@example.com' })).toEqual({
+        name: 'John',
+        email: 'john@example.com',
+      });
     });
 
     it('should omit keys', () => {
-      const schema = q.object().shape({
-        name: q.string(),
-        age: q.number(),
-        email: q.string()
-      }).omit(['age']);
-      
-      expect(schema.parse({ name: 'John', email: 'john@example.com' })).toEqual({ name: 'John', email: 'john@example.com' });
+      const schema = q
+        .object()
+        .shape({
+          name: q.string(),
+          age: q.number(),
+          email: q.string(),
+        })
+        .omit(['age']);
+
+      expect(schema.parse({ name: 'John', email: 'john@example.com' })).toEqual({
+        name: 'John',
+        email: 'john@example.com',
+      });
     });
 
     it('should extend schemas', () => {
       const baseSchema = q.object().shape({
-        name: q.string()
+        name: q.string(),
       });
-      
+
       const extendedSchema = baseSchema.extend({
-        age: q.number()
+        age: q.number(),
       });
-      
+
       expect(extendedSchema.parse({ name: 'John', age: 30 })).toEqual({ name: 'John', age: 30 });
     });
 
@@ -376,16 +404,19 @@ describe('Schema Validation', () => {
       const schema1 = q.object().shape({ name: q.string() });
       const schema2 = q.object().shape({ age: q.number() });
       const merged = schema1.merge(schema2);
-      
+
       expect(merged.parse({ name: 'John', age: 30 })).toEqual({ name: 'John', age: 30 });
     });
 
     it('should create partial schemas', () => {
-      const schema = q.object().shape({
-        name: q.string(),
-        age: q.number()
-      }).partial();
-      
+      const schema = q
+        .object()
+        .shape({
+          name: q.string(),
+          age: q.number(),
+        })
+        .partial();
+
       expect(schema.parse({})).toEqual({});
       expect(schema.parse({ name: 'John' })).toEqual({ name: 'John' });
       expect(schema.parse({ age: 30 })).toEqual({ age: 30 });
@@ -437,24 +468,32 @@ describe('Schema Validation', () => {
 
     it('should strip unknown keys by default', () => {
       const schema = q.object().shape({
-        name: q.string()
+        name: q.string(),
       });
 
       expect(schema.parse({ name: 'John', extra: 'field' })).toEqual({ name: 'John' });
     });
 
     it('should override passthrough when strip is called', () => {
-      const schema = q.object().shape({
-        name: q.string()
-      }).passthrough().strip();
+      const schema = q
+        .object()
+        .shape({
+          name: q.string(),
+        })
+        .passthrough()
+        .strip();
 
       expect(schema.parse({ name: 'John', extra: 'field' })).toEqual({ name: 'John' });
     });
 
     it('should override strict when strip is called', () => {
-      const schema = q.object().shape({
-        name: q.string()
-      }).strict().strip();
+      const schema = q
+        .object()
+        .shape({
+          name: q.string(),
+        })
+        .strict()
+        .strip();
 
       expect(schema.parse({ name: 'John', extra: 'field' })).toEqual({ name: 'John' });
     });
@@ -467,7 +506,6 @@ describe('Schema Validation', () => {
       expect(schema.parse('green')).toBe('green');
       expect(() => schema.parse('yellow')).toThrow('Expected one of red, green, blue');
     });
-
 
     it('should handle default values', () => {
       const schema = q.enum('red', 'green', 'blue').default('red');
@@ -584,7 +622,8 @@ describe('Schema Validation', () => {
     });
 
     it('should chain transforms', () => {
-      const schema = q.number()
+      const schema = q
+        .number()
         .transform((n) => n * 2)
         .transform((n) => n + 1);
       expect(schema.parse(5)).toBe(11);
@@ -597,7 +636,8 @@ describe('Schema Validation', () => {
     });
 
     it('should chain refinements', () => {
-      const schema = q.number()
+      const schema = q
+        .number()
         .refine((n) => n > 0, 'Must be positive')
         .refine((n) => n < 100, 'Must be less than 100');
       expect(schema.parse(50)).toBe(50);
@@ -626,9 +666,9 @@ describe('Schema Validation', () => {
     it('should create object schema with shape helper', () => {
       const mySchema = schema({
         name: q.string(),
-        age: q.number()
+        age: q.number(),
       });
-      
+
       expect(mySchema.parse({ name: 'John', age: 30 })).toEqual({ name: 'John', age: 30 });
     });
 

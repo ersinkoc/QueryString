@@ -75,11 +75,15 @@ describe('Stringifier', () => {
       });
 
       it('should stringify arrays with brackets format', () => {
-        expect(stringify({ foo: [1, 2, 3] }, { arrayFormat: 'brackets' })).toBe('foo[]=1&foo[]=2&foo[]=3');
+        expect(stringify({ foo: [1, 2, 3] }, { arrayFormat: 'brackets' })).toBe(
+          'foo[]=1&foo[]=2&foo[]=3'
+        );
       });
 
       it('should stringify arrays with indices format', () => {
-        expect(stringify({ foo: [1, 2, 3] }, { arrayFormat: 'indices' })).toBe('foo[0]=1&foo[1]=2&foo[2]=3');
+        expect(stringify({ foo: [1, 2, 3] }, { arrayFormat: 'indices' })).toBe(
+          'foo[0]=1&foo[1]=2&foo[2]=3'
+        );
       });
 
       it('should stringify arrays with comma format', () => {
@@ -87,7 +91,9 @@ describe('Stringifier', () => {
       });
 
       it('should stringify arrays with separator format', () => {
-        expect(stringify({ foo: [1, 2, 3] }, { arrayFormat: 'separator', arrayFormatSeparator: '|' })).toBe('foo=1|2|3');
+        expect(
+          stringify({ foo: [1, 2, 3] }, { arrayFormat: 'separator', arrayFormatSeparator: '|' })
+        ).toBe('foo=1|2|3');
       });
 
       it('should stringify arrays with json format', () => {
@@ -106,12 +112,16 @@ describe('Stringifier', () => {
       });
 
       it('should use dot notation when enabled', () => {
-        expect(stringify({ user: { name: 'John', age: 30 } }, { allowDots: true })).toBe('user.name=John&user.age=30');
+        expect(stringify({ user: { name: 'John', age: 30 } }, { allowDots: true })).toBe(
+          'user.name=John&user.age=30'
+        );
       });
 
       it('should handle deep nesting', () => {
         expect(stringify({ a: { b: { c: { d: 'value' } } } })).toBe('a[b][c][d]=value');
-        expect(stringify({ a: { b: { c: { d: 'value' } } } }, { allowDots: true })).toBe('a.b.c.d=value');
+        expect(stringify({ a: { b: { c: { d: 'value' } } } }, { allowDots: true })).toBe(
+          'a.b.c.d=value'
+        );
       });
     });
 
@@ -130,7 +140,9 @@ describe('Stringifier', () => {
 
     describe('filtering', () => {
       it('should filter by array of keys', () => {
-        expect(stringify({ foo: 'bar', baz: 'qux', quux: 'corge' }, { filter: ['foo', 'quux'] })).toBe('foo=bar&quux=corge');
+        expect(
+          stringify({ foo: 'bar', baz: 'qux', quux: 'corge' }, { filter: ['foo', 'quux'] })
+        ).toBe('foo=bar&quux=corge');
       });
 
       it('should filter by function', () => {
@@ -140,7 +152,9 @@ describe('Stringifier', () => {
           }
           return value;
         };
-        expect(stringify({ foo: 'bar', baz: 'qux', long: 'longvalue' }, { filter })).toBe('foo=bar&baz=qux');
+        expect(stringify({ foo: 'bar', baz: 'qux', long: 'longvalue' }, { filter })).toBe(
+          'foo=bar&baz=qux'
+        );
       });
     });
 
@@ -167,7 +181,9 @@ describe('Stringifier', () => {
       });
 
       it('should handle different charsets', () => {
-        expect(stringify({ foo: 'bar' }, { charset: 'iso-8859-1', charsetSentinel: true })).toBe('utf8=%26%2310003%3B&foo=bar');
+        expect(stringify({ foo: 'bar' }, { charset: 'iso-8859-1', charsetSentinel: true })).toBe(
+          'utf8=%26%2310003%3B&foo=bar'
+        );
       });
     });
 
@@ -200,11 +216,15 @@ describe('Stringifier', () => {
 
   describe('stringifyUrl', () => {
     it('should append query string to URL', () => {
-      expect(stringifyUrl('https://example.com', { foo: 'bar' })).toBe('https://example.com?foo=bar');
+      expect(stringifyUrl('https://example.com', { foo: 'bar' })).toBe(
+        'https://example.com?foo=bar'
+      );
     });
 
     it('should append to existing query string', () => {
-      expect(stringifyUrl('https://example.com?existing=value', { foo: 'bar' })).toBe('https://example.com?existing=value&foo=bar');
+      expect(stringifyUrl('https://example.com?existing=value', { foo: 'bar' })).toBe(
+        'https://example.com?existing=value&foo=bar'
+      );
     });
 
     it('should handle empty query object', () => {
@@ -217,7 +237,9 @@ describe('Stringifier', () => {
     });
 
     it('should pass options to stringify', () => {
-      expect(stringifyUrl('https://example.com', { nums: [1, 2] }, { arrayFormat: 'brackets' })).toBe('https://example.com?nums[]=1&nums[]=2');
+      expect(
+        stringifyUrl('https://example.com', { nums: [1, 2] }, { arrayFormat: 'brackets' })
+      ).toBe('https://example.com?nums[]=1&nums[]=2');
     });
   });
 
@@ -231,9 +253,11 @@ describe('Stringifier', () => {
     });
 
     it('should skip functions', () => {
-      const obj = { 
+      const obj = {
         value: 'test',
-        func: function() { return 'test'; }
+        func: function () {
+          return 'test';
+        },
       };
       const result = stringify(obj);
       expect(result).toBe('value=test');
@@ -253,8 +277,8 @@ describe('Stringifier', () => {
 
     it('should handle objects with filter function', () => {
       const obj = { a: 1, b: 2, c: 3 };
-      const result = stringify(obj, { 
-        filter: (prefix, value) => prefix === 'b' ? undefined : value 
+      const result = stringify(obj, {
+        filter: (prefix, value) => (prefix === 'b' ? undefined : value),
       });
       expect(result).not.toContain('b=');
       expect(result).toContain('a=1');
@@ -269,9 +293,12 @@ describe('Stringifier', () => {
 
     it('should handle Date objects with custom serializeDate', () => {
       const date = new Date('2024-01-01T00:00:00.000Z');
-      const result = stringify({ date }, {
-        serializeDate: (d) => d.toISOString().split('T')[0]!
-      });
+      const result = stringify(
+        { date },
+        {
+          serializeDate: (d) => d.toISOString().split('T')[0]!,
+        }
+      );
       expect(result).toBe('date=2024-01-01');
     });
 
@@ -337,11 +364,11 @@ describe('Stringifier', () => {
 
     it('should handle skipNulls with actual null values in object', () => {
       // This should hit line 191: continue when skipNulls && value is null/undefined
-      const obj = { 
-        keep: 'value', 
-        skipThis: null, 
+      const obj = {
+        keep: 'value',
+        skipThis: null,
         alsoSkip: undefined,
-        keep2: 'another'
+        keep2: 'another',
       };
       const result = stringify(obj, { skipNulls: true });
       expect(result).toBe('keep=value&keep2=another');

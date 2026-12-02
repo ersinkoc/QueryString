@@ -93,12 +93,7 @@ export function validateSecurity(
   obj: ParsedQuery,
   options: SecurityOptions = {}
 ): { valid: boolean; errors: string[] } {
-  const {
-    maxKeys = 1000,
-    maxDepth = 10,
-    allowPrototypes = false,
-    sanitize = true,
-  } = options;
+  const { maxKeys = 1000, maxDepth = 10, allowPrototypes = false, sanitize = true } = options;
 
   const errors: string[] = [];
 
@@ -175,7 +170,7 @@ export function hasPrototypePollution(obj: unknown): boolean {
         }
       }
     }
-    
+
     // Check own properties for dangerous keys (including non-enumerable ones)
     const allKeys = Object.getOwnPropertyNames(obj);
     for (const key of allKeys) {
@@ -236,15 +231,15 @@ function containsXSS(str: string): boolean {
 
 export function secureStringify(obj: unknown, options: SecurityOptions = {}): string {
   let processedObj = obj;
-  
+
   if (options.sanitize) {
     // First sanitize the object
     processedObj = sanitizeObjectData(obj);
   }
-  
+
   // Then validate the processed object
   const validation = validateSecurity(processedObj as ParsedQuery, options);
-  
+
   if (!validation.valid) {
     throw new Error(`Security validation failed: ${validation.errors.join(', ')}`);
   }
@@ -281,7 +276,6 @@ function sanitizeObjectData(obj: unknown): unknown {
   return sanitized;
 }
 
-
 type Parser = (input: string, options?: ParseOptions) => ParsedQuery;
 
 /**
@@ -297,7 +291,7 @@ export function createSecureParser(
 ): Parser {
   const baseParser: Parser = typeof parserOrOptions === 'function' ? parserOrOptions : parse;
   const securityOptions: SecurityOptions =
-    typeof parserOrOptions === 'function' ? maybeOptions : parserOrOptions ?? {};
+    typeof parserOrOptions === 'function' ? maybeOptions : (parserOrOptions ?? {});
   return function secureParser(input: string, options?: ParseOptions): ParsedQuery {
     // The parser silently drops `__proto__` (and Object.prototype names such as `constructor`)
     // segments, so look for them in the raw keys to report the attempt instead of hiding it.
@@ -312,11 +306,11 @@ export function createSecureParser(
     }
 
     let result = baseParser(input, options);
-    
+
     if (securityOptions.sanitize) {
       result = sanitizeObjectData(result) as ParsedQuery;
     }
-    
+
     const validation = validateSecurity(result, securityOptions);
 
     if (!validation.valid) {

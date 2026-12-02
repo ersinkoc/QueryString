@@ -1,6 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import pkg from '../../package.json';
-import querystring, { parse, stringify, QueryBuilder, q, schema, PluginManager, timestampPlugin, lowercaseKeysPlugin } from '../../src';
+import querystring, {
+  parse,
+  stringify,
+  QueryBuilder,
+  q,
+  schema,
+  PluginManager,
+  timestampPlugin,
+  lowercaseKeysPlugin,
+} from '../../src';
 
 describe('Integration Tests', () => {
   describe('End-to-end scenarios', () => {
@@ -11,26 +20,26 @@ describe('Integration Tests', () => {
           age: 30,
           preferences: {
             theme: 'dark',
-            notifications: true
-          }
+            notifications: true,
+          },
         },
         tags: ['javascript', 'typescript', 'node'],
         metadata: {
           created: new Date('2024-01-01'),
-          updated: null
-        }
+          updated: null,
+        },
       };
 
-      const stringified = stringify(obj, { 
+      const stringified = stringify(obj, {
         arrayFormat: 'brackets',
-        serializeDate: (d) => d.toISOString().split('T')[0]!
+        serializeDate: (d) => d.toISOString().split('T')[0]!,
       });
-      
+
       const parsed = parse(stringified, {
         arrayFormat: 'brackets',
         parseDates: true,
         parseBooleans: true,
-        parseNumbers: true
+        parseNumbers: true,
       });
 
       expect(parsed.user).toEqual({
@@ -38,8 +47,8 @@ describe('Integration Tests', () => {
         age: 30,
         preferences: {
           theme: 'dark',
-          notifications: true
-        }
+          notifications: true,
+        },
       });
       expect(parsed.tags).toEqual(['javascript', 'typescript', 'node']);
       expect(parsed.metadata).toHaveProperty('created');
@@ -50,11 +59,14 @@ describe('Integration Tests', () => {
         page: q.number().min(1).default(1),
         limit: q.number().max(100).default(10),
         sort: q.enum('asc', 'desc').default('asc'),
-        filters: q.object().shape({
-          category: q.string().optional(),
-          minPrice: q.number().optional(),
-          maxPrice: q.number().optional()
-        }).optional()
+        filters: q
+          .object()
+          .shape({
+            category: q.string().optional(),
+            minPrice: q.number().optional(),
+            maxPrice: q.number().optional(),
+          })
+          .optional(),
       });
 
       const builder = new QueryBuilder()
@@ -64,7 +76,7 @@ describe('Integration Tests', () => {
         .addObject('filters', {
           category: 'electronics',
           minPrice: 100,
-          maxPrice: 1000
+          maxPrice: 1000,
         });
 
       const query = builder.toObject();
@@ -77,8 +89,8 @@ describe('Integration Tests', () => {
         filters: {
           category: 'electronics',
           minPrice: 100,
-          maxPrice: 1000
-        }
+          maxPrice: 1000,
+        },
       });
     });
 
@@ -88,7 +100,7 @@ describe('Integration Tests', () => {
       pluginManager.register(lowercaseKeysPlugin);
 
       const obj = { FOO: 'bar', BAZ: 'qux' };
-      
+
       const beforeStringify = pluginManager.applyBeforeStringify(obj, {});
       expect(beforeStringify).toHaveProperty('_timestamp');
       expect(beforeStringify).toHaveProperty('foo', 'bar');
@@ -110,11 +122,11 @@ describe('Integration Tests', () => {
         minPrice: 100,
         maxPrice: 1000,
         tags: ['smartphone', 'android'],
-        inStock: true
+        inStock: true,
       };
 
       const url = querystring.stringifyUrl(baseUrl, query, {
-        arrayFormat: 'comma'
+        arrayFormat: 'comma',
         // parseBooleans: true // This option doesn't exist in StringifyOptions
       });
 
@@ -126,7 +138,7 @@ describe('Integration Tests', () => {
       const parsed = querystring.parseUrl(url, {
         arrayFormat: 'comma',
         parseNumbers: true,
-        parseBooleans: true
+        parseBooleans: true,
       });
 
       expect(parsed.url).toBe(baseUrl);
@@ -135,7 +147,7 @@ describe('Integration Tests', () => {
         minPrice: 100,
         maxPrice: 1000,
         tags: ['smartphone', 'android'],
-        inStock: true
+        inStock: true,
       });
     });
 
@@ -143,7 +155,7 @@ describe('Integration Tests', () => {
       const secureParser = querystring.createSecureParser({
         maxKeys: 10,
         maxDepth: 3,
-        sanitize: true
+        sanitize: true,
       });
 
       const safeQuery = 'name=John&age=30&city=NYC';
@@ -151,7 +163,7 @@ describe('Integration Tests', () => {
       expect(result).toEqual({
         name: 'John',
         age: '30',
-        city: 'NYC'
+        city: 'NYC',
       });
 
       // With sanitize: true, malicious content is cleaned and becomes safe
@@ -163,7 +175,7 @@ describe('Integration Tests', () => {
       const strictParser = querystring.createSecureParser({
         maxKeys: 10,
         maxDepth: 3,
-        sanitize: false
+        sanitize: false,
       });
       expect(() => strictParser(maliciousQuery)).toThrow();
     });
@@ -180,16 +192,13 @@ describe('Integration Tests', () => {
     });
 
     it('should handle builder chaining and transformations', () => {
-      const result = QueryBuilder
-        .create()
+      const result = QueryBuilder.create()
         .add('search', 'typescript')
         .addArray('categories', ['tutorial', 'guide'])
         .when(true, (b) => b.add('advanced', true))
         .unless(false, (b) => b.add('beginner', false))
         .transform((query) => {
-          return Object.fromEntries(
-            Object.entries(query).map(([k, v]) => [k.toUpperCase(), v])
-          );
+          return Object.fromEntries(Object.entries(query).map(([k, v]) => [k.toUpperCase(), v]));
         })
         .tap((b) => {
           expect(b.has('SEARCH')).toBe(true);
@@ -211,7 +220,7 @@ describe('Integration Tests', () => {
         { input: '&&', expected: {} },
         { input: 'a=1&&b=2', expected: { a: '1', b: '2' } },
         { input: 'emoji=😀', expected: { emoji: '😀' } },
-        { input: 'unicode=你好', expected: { unicode: '你好' } }
+        { input: 'unicode=你好', expected: { unicode: '你好' } },
       ];
 
       for (const { input, expected } of edgeCases) {
@@ -226,24 +235,24 @@ describe('Integration Tests', () => {
         { arr: [1, 2, 3], nested: { a: 'b' } },
         { special: '!@#$%^&*()_+-=[]{}|;:,.<>?' },
         { unicode: '🎉 你好 мир' },
-        { date: new Date('2024-01-01') }
+        { date: new Date('2024-01-01') },
       ];
 
       for (const testCase of testCases) {
-        const stringified = stringify(testCase, { 
+        const stringified = stringify(testCase, {
           serializeDate: (d) => d.toISOString(),
-          strictNullHandling: true
+          strictNullHandling: true,
         });
-        const parsed = parse(stringified, { 
+        const parsed = parse(stringified, {
           parseDates: true,
           parseNumbers: true,
           parseBooleans: true,
-          strictNullHandling: true
+          strictNullHandling: true,
         });
-        
+
         if (testCase.date) {
           expect(parsed.date).toBeInstanceOf(Date);
-          expect(((parsed.date as unknown) as Date).toISOString()).toBe(testCase.date.toISOString());
+          expect((parsed.date as unknown as Date).toISOString()).toBe(testCase.date.toISOString());
         } else {
           expect(parsed).toEqual(testCase);
         }
@@ -256,7 +265,7 @@ describe('Integration Tests', () => {
       expect(querystring.QueryBuilder).toBe(QueryBuilder);
       expect(querystring.q).toBe(q);
       expect(querystring.schema).toBe(schema);
-       
+
       expect(querystring.version).toBe(pkg.version);
     });
   });
@@ -289,7 +298,7 @@ describe('Integration Tests', () => {
 
       const stringified = stringify(obj);
       const parsed = parse(stringified, { depth: 15 });
-      
+
       let current = parsed;
       for (let i = 0; i < 10; i++) {
         expect(current).toHaveProperty('nested');

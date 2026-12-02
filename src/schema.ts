@@ -31,11 +31,13 @@ abstract class BaseSchemaImpl<T> implements BaseSchema<T> {
     } catch (error) {
       return {
         success: false,
-        errors: [{
-          path: '',
-          message: error instanceof Error ? error.message : 'Validation failed',
-          value,
-        }],
+        errors: [
+          {
+            path: '',
+            message: error instanceof Error ? error.message : 'Validation failed',
+            value,
+          },
+        ],
       };
     }
   }
@@ -426,16 +428,20 @@ class ArraySchemaImpl<T> extends BaseSchemaImpl<T[]> implements ArraySchema<T> {
       throw new Error('Array must not be empty');
     }
 
-    const parsed = (this._itemSchema
-      ? value.map((item, index) => {
-          try {
-            return this._itemSchema!.parse(item);
-          } catch (error) {
-            // eslint-disable-next-line preserve-caught-error -- the message carries the cause; a `cause` property would change the 1.x error
-            throw new Error(`Invalid item at index ${index}: ${error instanceof Error ? error.message : 'Unknown error'}`);
-          }
-        })
-      : value) as T[];
+    const parsed = (
+      this._itemSchema
+        ? value.map((item, index) => {
+            try {
+              return this._itemSchema!.parse(item);
+            } catch (error) {
+              // eslint-disable-next-line preserve-caught-error -- the message carries the cause; a `cause` property would change the 1.x error
+              throw new Error(
+                `Invalid item at index ${index}: ${error instanceof Error ? error.message : 'Unknown error'}`
+              );
+            }
+          })
+        : value
+    ) as T[];
 
     this.applyRefinements(parsed);
     return this.applyTransforms(parsed);
@@ -462,7 +468,10 @@ class ArraySchemaImpl<T> extends BaseSchemaImpl<T[]> implements ArraySchema<T> {
   }
 }
 
-class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl<T> implements ObjectSchema<T> {
+class ObjectSchemaImpl<T extends Record<string, unknown>>
+  extends BaseSchemaImpl<T>
+  implements ObjectSchema<T>
+{
   type = 'object' as const;
   private _shape?: Record<string, BaseSchema<unknown>>;
   private _strict = false;
@@ -488,7 +497,9 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
           result[key] = schema.parse(input[key]);
         } catch (error) {
           // eslint-disable-next-line preserve-caught-error -- the message carries the cause; a `cause` property would change the 1.x error
-          throw new Error(`Invalid value for key "${key}": ${error instanceof Error ? error.message : 'Unknown error'}`);
+          throw new Error(
+            `Invalid value for key "${key}": ${error instanceof Error ? error.message : 'Unknown error'}`
+          );
         }
       }
 
@@ -503,7 +514,9 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
               setOwn(result, key, this._catchall.parse(input[key]));
             } catch (error) {
               // eslint-disable-next-line preserve-caught-error -- the message carries the cause; a `cause` property would change the 1.x error
-              throw new Error(`Invalid value for key "${key}": ${error instanceof Error ? error.message : 'Unknown error'}`);
+              throw new Error(
+                `Invalid value for key "${key}": ${error instanceof Error ? error.message : 'Unknown error'}`
+              );
             }
           }
         }
@@ -518,10 +531,13 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
     return this.applyTransforms(result as T);
   }
 
-  shape<S extends Record<string, SchemaType>>(shape: S): ObjectSchema<{ [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }> {
-     
+  shape<S extends Record<string, SchemaType>>(
+    shape: S
+  ): ObjectSchema<{ [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }> {
     this._shape = shape;
-    return this as unknown as ObjectSchema<{ [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }>;
+    return this as unknown as ObjectSchema<{
+      [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never;
+    }>;
   }
 
   strict(): this {
@@ -572,7 +588,7 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
 
     const keySet = new Set(keys);
     const newShape: Record<string, BaseSchema<unknown>> = {};
-    
+
     for (const [key, value] of Object.entries(this._shape)) {
       if (!keySet.has(key as K)) {
         newShape[key] = value;
@@ -584,10 +600,14 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
     return schema;
   }
 
-  extend<S extends Record<string, SchemaType>>(extension: S): ObjectSchema<T & { [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }> {
+  extend<S extends Record<string, SchemaType>>(
+    extension: S
+  ): ObjectSchema<T & { [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }> {
     const newShape = { ...(this._shape || {}), ...extension };
-    const schema = new ObjectSchemaImpl<T & { [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }>();
-     
+    const schema = new ObjectSchemaImpl<
+      T & { [K in keyof S]: S[K] extends BaseSchema<infer U> ? U : never }
+    >();
+
     schema._shape = newShape;
     return schema;
   }
@@ -602,7 +622,6 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
 
   partial(): ObjectSchema<Partial<T>> {
     if (!this._shape) {
-       
       return this;
     }
 
@@ -625,7 +644,10 @@ class ObjectSchemaImpl<T extends Record<string, unknown>> extends BaseSchemaImpl
   }
 }
 
-class EnumSchemaImpl<T extends readonly [string, ...string[]]> extends BaseSchemaImpl<T[number]> implements EnumSchema<T> {
+class EnumSchemaImpl<T extends readonly [string, ...string[]]>
+  extends BaseSchemaImpl<T[number]>
+  implements EnumSchema<T>
+{
   type = 'enum' as const;
   options: T;
 
@@ -649,8 +671,11 @@ class EnumSchemaImpl<T extends readonly [string, ...string[]]> extends BaseSchem
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-class UnionSchemaImpl<T extends readonly SchemaType[]> extends BaseSchemaImpl<any> implements UnionSchema<T> {
+class UnionSchemaImpl<T extends readonly SchemaType[]>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  extends BaseSchemaImpl<any>
+  implements UnionSchema<T>
+{
   type = 'union' as const;
   options: T;
 
@@ -721,9 +746,11 @@ class NullableSchemaImpl<T> extends BaseSchemaImpl<T | null> implements Nullable
   }
 }
 
-type DeepPartial<T> = T extends object ? {
-  [P in keyof T]?: DeepPartial<T[P]>;
-} : T;
+type DeepPartial<T> = T extends object
+  ? {
+      [P in keyof T]?: DeepPartial<T[P]>;
+    }
+  : T;
 
 export const q = {
   string: (): StringSchema => new StringSchemaImpl(),
@@ -731,9 +758,12 @@ export const q = {
   boolean: (): BooleanSchema => new BooleanSchemaImpl(),
   date: (): DateSchema => new DateSchemaImpl(),
   array: <T>(schema?: BaseSchema<T>): ArraySchema<T> => new ArraySchemaImpl(schema),
-  object: <T extends Record<string, unknown> = Record<string, unknown>>(): ObjectSchema<T> => new ObjectSchemaImpl<T>(),
-  enum: <T extends readonly [string, ...string[]]>(...values: T): EnumSchema<T> => new EnumSchemaImpl(values),
-  union: <T extends readonly SchemaType[]>(...schemas: T): UnionSchema<T> => new UnionSchemaImpl(schemas),
+  object: <T extends Record<string, unknown> = Record<string, unknown>>(): ObjectSchema<T> =>
+    new ObjectSchemaImpl<T>(),
+  enum: <T extends readonly [string, ...string[]]>(...values: T): EnumSchema<T> =>
+    new EnumSchemaImpl(values),
+  union: <T extends readonly SchemaType[]>(...schemas: T): UnionSchema<T> =>
+    new UnionSchemaImpl(schemas),
   literal: <T extends string | number | boolean>(value: T): BaseSchema<T> => {
     return new (class extends BaseSchemaImpl<T> {
       type = 'literal' as const;
@@ -800,7 +830,9 @@ export const q = {
   },
 };
 
-export function schema<T extends Record<string, SchemaType>>(shape: T): ObjectSchema<{ [K in keyof T]: T[K] extends BaseSchema<infer U> ? U : never }> {
+export function schema<T extends Record<string, SchemaType>>(
+  shape: T
+): ObjectSchema<{ [K in keyof T]: T[K] extends BaseSchema<infer U> ? U : never }> {
   return q.object().shape(shape);
 }
 

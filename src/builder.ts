@@ -1,4 +1,9 @@
-import { type QueryBuilderOptions, type ParsedQuery, type StringifyOptions, type Primitive } from './types';
+import {
+  type QueryBuilderOptions,
+  type ParsedQuery,
+  type StringifyOptions,
+  type Primitive,
+} from './types';
 import { stringify, stringifyUrl } from './stringifier';
 import { parse, parseUrl } from './parser';
 import { isObject, merge, hasOwn, setOwn } from './utils/object';
@@ -15,9 +20,12 @@ export class QueryBuilder {
     }
   }
 
-  static from(input: string | ParsedQuery | QueryBuilder, options?: QueryBuilderOptions): QueryBuilder {
+  static from(
+    input: string | ParsedQuery | QueryBuilder,
+    options?: QueryBuilderOptions
+  ): QueryBuilder {
     const builder = new QueryBuilder(options);
-    
+
     if (typeof input === 'string') {
       builder.query = parse(input, options);
     } else if (input instanceof QueryBuilder) {
@@ -26,7 +34,7 @@ export class QueryBuilder {
     } else if (isObject(input)) {
       builder.query = { ...input };
     }
-    
+
     return builder;
   }
 
@@ -69,7 +77,7 @@ export class QueryBuilder {
     } else {
       setOwn(this.query, key, [existing as Primitive, value as Primitive]);
     }
-    
+
     return this;
   }
 
@@ -124,19 +132,19 @@ export class QueryBuilder {
 
   filter(predicate: (value: unknown, key: string, builder: QueryBuilder) => boolean): QueryBuilder {
     const filtered = new QueryBuilder(this.options);
-    
+
     this.forEach((value, key) => {
       if (predicate(value, key, this)) {
         filtered.add(key, value);
       }
     });
-    
+
     return filtered;
   }
 
   merge(other: string | ParsedQuery | QueryBuilder): this {
     let otherQuery: ParsedQuery;
-    
+
     if (typeof other === 'string') {
       otherQuery = parse(other, this.options);
     } else if (other instanceof QueryBuilder) {
@@ -144,7 +152,7 @@ export class QueryBuilder {
     } else {
       otherQuery = other;
     }
-    
+
     this.query = merge(this.query, otherQuery);
     return this;
   }
@@ -173,11 +181,11 @@ export class QueryBuilder {
 
   toUrl(url?: string, options?: StringifyOptions): string {
     const baseUrl = url || this.options.baseUrl;
-    
+
     if (!baseUrl) {
       throw new Error('No base URL provided');
     }
-    
+
     return stringifyUrl(baseUrl, this.query, { ...this.options, ...options });
   }
 
@@ -191,26 +199,26 @@ export class QueryBuilder {
 
   pick(...keys: string[]): QueryBuilder {
     const picked = new QueryBuilder(this.options);
-    
+
     for (const key of keys) {
       if (this.has(key)) {
         picked.add(key, this.get(key));
       }
     }
-    
+
     return picked;
   }
 
   omit(...keys: string[]): QueryBuilder {
     const omitted = new QueryBuilder(this.options);
     const keySet = new Set(keys);
-    
+
     this.forEach((value, key) => {
       if (!keySet.has(key)) {
         omitted.add(key, value);
       }
     });
-    
+
     return omitted;
   }
 
@@ -221,27 +229,33 @@ export class QueryBuilder {
 
   validate(validator: (query: ParsedQuery) => boolean | string): this {
     const result = validator(this.query);
-    
+
     if (result === false) {
       throw new Error('Query validation failed');
     } else if (typeof result === 'string') {
       throw new Error(`Query validation failed: ${result}`);
     }
-    
+
     return this;
   }
 
-  when(condition: boolean | ((builder: QueryBuilder) => boolean), callback: (builder: QueryBuilder) => void): this {
+  when(
+    condition: boolean | ((builder: QueryBuilder) => boolean),
+    callback: (builder: QueryBuilder) => void
+  ): this {
     const shouldExecute = typeof condition === 'function' ? condition(this) : condition;
-    
+
     if (shouldExecute) {
       callback(this);
     }
-    
+
     return this;
   }
 
-  unless(condition: boolean | ((builder: QueryBuilder) => boolean), callback: (builder: QueryBuilder) => void): this {
+  unless(
+    condition: boolean | ((builder: QueryBuilder) => boolean),
+    callback: (builder: QueryBuilder) => void
+  ): this {
     return this.when(
       typeof condition === 'function' ? (builder): boolean => !condition(builder) : !condition,
       callback

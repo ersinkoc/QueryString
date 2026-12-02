@@ -123,7 +123,6 @@ describe('Main querystring export', () => {
     });
 
     it('should export the package.json version', () => {
-       
       expect(querystring.version).toBe(pkg.version);
     });
   });

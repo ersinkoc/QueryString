@@ -8,7 +8,7 @@ import {
   ensureArray,
   flattenArray,
   isSparseArray,
-  compactArray
+  compactArray,
 } from '../../../src/utils/array';
 
 describe('Array utilities', () => {
@@ -28,19 +28,38 @@ describe('Array utilities', () => {
     });
 
     it('should handle comma format', () => {
-      expect(parseArrayFormat('key', 'value1,value2,value3', 'comma')).toEqual(['value1', 'value2', 'value3']);
+      expect(parseArrayFormat('key', 'value1,value2,value3', 'comma')).toEqual([
+        'value1',
+        'value2',
+        'value3',
+      ]);
       expect(parseArrayFormat('key', 'single', 'comma')).toBe('single');
-      expect(parseArrayFormat('key', 'value with spaces, another value', 'comma')).toEqual(['value with spaces', 'another value']);
+      expect(parseArrayFormat('key', 'value with spaces, another value', 'comma')).toEqual([
+        'value with spaces',
+        'another value',
+      ]);
     });
 
     it('should handle separator format', () => {
-      expect(parseArrayFormat('key', 'value1|value2|value3', 'separator', '|')).toEqual(['value1', 'value2', 'value3']);
+      expect(parseArrayFormat('key', 'value1|value2|value3', 'separator', '|')).toEqual([
+        'value1',
+        'value2',
+        'value3',
+      ]);
       expect(parseArrayFormat('key', 'single', 'separator', '|')).toBe('single');
-      expect(parseArrayFormat('key', 'value1;value2;value3', 'separator', ';')).toEqual(['value1', 'value2', 'value3']);
+      expect(parseArrayFormat('key', 'value1;value2;value3', 'separator', ';')).toEqual([
+        'value1',
+        'value2',
+        'value3',
+      ]);
     });
 
     it('should handle json format', () => {
-      expect(parseArrayFormat('key', '["value1","value2","value3"]', 'json')).toEqual(['value1', 'value2', 'value3']);
+      expect(parseArrayFormat('key', '["value1","value2","value3"]', 'json')).toEqual([
+        'value1',
+        'value2',
+        'value3',
+      ]);
       expect(parseArrayFormat('key', '"single"', 'json')).toBe('"single"'); // Returns original if not array
       expect(parseArrayFormat('key', 'invalid json', 'json')).toBe('invalid json');
     });
@@ -62,7 +81,11 @@ describe('Array utilities', () => {
     });
 
     it('should handle bracket-separator format', () => {
-      expect(parseArrayFormat('key', 'value1|value2|value3', 'bracket-separator', '|')).toEqual(['value1', 'value2', 'value3']);
+      expect(parseArrayFormat('key', 'value1|value2|value3', 'bracket-separator', '|')).toEqual([
+        'value1',
+        'value2',
+        'value3',
+      ]);
       expect(parseArrayFormat('key', 'single', 'bracket-separator', '|')).toBe('single');
     });
   });
@@ -71,7 +94,7 @@ describe('Array utilities', () => {
     it('should handle brackets format', () => {
       expect(joinArrayFormat('key', ['value1', 'value2'], 'brackets')).toEqual([
         'key[]=value1',
-        'key[]=value2'
+        'key[]=value2',
       ]);
       expect(joinArrayFormat('key', [], 'brackets')).toEqual([]);
     });
@@ -79,7 +102,7 @@ describe('Array utilities', () => {
     it('should handle indices format', () => {
       expect(joinArrayFormat('key', ['value1', 'value2'], 'indices')).toEqual([
         'key[0]=value1',
-        'key[1]=value2'
+        'key[1]=value2',
       ]);
       expect(joinArrayFormat('key', [], 'indices')).toEqual([]);
     });
@@ -87,14 +110,14 @@ describe('Array utilities', () => {
     it('should handle repeat format', () => {
       expect(joinArrayFormat('key', ['value1', 'value2'], 'repeat')).toEqual([
         'key=value1',
-        'key=value2'
+        'key=value2',
       ]);
       expect(joinArrayFormat('key', [], 'repeat')).toEqual([]);
     });
 
     it('should handle comma format', () => {
       expect(joinArrayFormat('key', ['value1', 'value2', 'value3'], 'comma')).toEqual([
-        'key=value1,value2,value3'
+        'key=value1,value2,value3',
       ]);
       expect(joinArrayFormat('key', [], 'comma')).toEqual([]);
       expect(joinArrayFormat('key', ['single'], 'comma')).toEqual(['key=single']);
@@ -102,51 +125,51 @@ describe('Array utilities', () => {
 
     it('should handle separator format', () => {
       expect(joinArrayFormat('key', ['value1', 'value2'], 'separator', '|')).toEqual([
-        'key=value1|value2'
+        'key=value1|value2',
       ]);
       expect(joinArrayFormat('key', ['value1', 'value2'], 'separator', ';')).toEqual([
-        'key=value1;value2'
+        'key=value1;value2',
       ]);
       expect(joinArrayFormat('key', [], 'separator', '|')).toEqual([]);
     });
 
     it('should handle json format', () => {
       expect(joinArrayFormat('key', ['value1', 'value2'], 'json')).toEqual([
-        'key=["value1","value2"]'
+        'key=["value1","value2"]',
       ]);
       expect(joinArrayFormat('key', [], 'json')).toEqual([]); // Empty arrays return empty array
       expect(joinArrayFormat('key', [{ nested: 'object' }], 'json')).toEqual([
-        'key=[{"nested":"object"}]'
+        'key=[{"nested":"object"}]',
       ]);
     });
 
     it('should handle special characters in values', () => {
       expect(joinArrayFormat('key', ['value with spaces', 'value,with,commas'], 'comma')).toEqual([
-        'key=value with spaces,value,with,commas'
+        'key=value with spaces,value,with,commas',
       ]);
       expect(joinArrayFormat('key', ['value|with|pipes'], 'separator', '|')).toEqual([
-        'key=value|with|pipes'
+        'key=value|with|pipes',
       ]);
     });
 
     it('should handle empty and null values', () => {
       expect(joinArrayFormat('key', ['', 'value', null as any], 'comma')).toEqual([
-        'key=,value,' // null becomes empty string when joined
+        'key=,value,', // null becomes empty string when joined
       ]);
       expect(joinArrayFormat('key', [undefined as any, 'value'], 'comma')).toEqual([
-        'key=,value' // undefined becomes empty string when joined
+        'key=,value', // undefined becomes empty string when joined
       ]);
     });
 
     it('should use default separator when not provided', () => {
       expect(joinArrayFormat('key', ['value1', 'value2'], 'separator')).toEqual([
-        'key=value1,value2'
+        'key=value1,value2',
       ]);
     });
 
     it('should handle bracket-separator format', () => {
       expect(joinArrayFormat('key', ['value1', 'value2'], 'bracket-separator', '|')).toEqual([
-        'key[]=value1|value2'
+        'key[]=value1|value2',
       ]);
       expect(joinArrayFormat('key', [], 'bracket-separator')).toEqual([]);
     });
@@ -154,7 +177,7 @@ describe('Array utilities', () => {
     it('should handle default format fallback', () => {
       expect(joinArrayFormat('key', ['value1', 'value2'], 'unknown-format' as any)).toEqual([
         'key=value1',
-        'key=value2'
+        'key=value2',
       ]);
     });
   });

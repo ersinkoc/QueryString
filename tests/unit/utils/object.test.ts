@@ -7,7 +7,7 @@ import {
   toPlainObject,
   getDepth,
   flattenObject,
-  unflattenObject
+  unflattenObject,
 } from '../../../src/utils/object';
 
 describe('Object utilities', () => {
@@ -113,11 +113,11 @@ describe('Object utilities', () => {
     it('should handle allowPrototypes option', () => {
       const target = { existing: 'value' };
       const source = { constructor: 'malicious' } as any;
-      
+
       // Without allowPrototypes (default) - constructor property exists so it gets merged
       const result1 = merge(target, source);
       expect(result1).toEqual({ existing: 'value', constructor: 'malicious' });
-      
+
       // With allowPrototypes explicitly true
       const result2 = merge(target, source, { allowPrototypes: true });
       expect(result2).toEqual({ existing: 'value', constructor: 'malicious' });
@@ -126,7 +126,7 @@ describe('Object utilities', () => {
     it('should handle array source with object target edge case', () => {
       const target = { existing: 'value' };
       const source = ['item1', 'item2'];
-      
+
       // Test the specific line 36 that returns source directly when it's an object
       const result = merge(target, source as any);
       // Array sources go through non-object path due to isObject check
@@ -137,10 +137,10 @@ describe('Object utilities', () => {
       // Test various array merge scenarios
       const target1 = { existing: 'value' };
       const source1 = ['item1', 'item2'];
-      
+
       const result1 = merge(target1, source1 as any);
       expect(result1).toHaveProperty('existing');
-      
+
       // Test array to array merge
       const target2 = ['a', 'b'];
       const source2 = ['c', 'd'];
@@ -155,7 +155,7 @@ describe('Object utilities', () => {
       const sym2 = Symbol('test2');
       const target = {};
       const source = { [sym1]: 'value1', [sym2]: 'value2' };
-      
+
       const result = assignSymbols(target, source);
       expect(result[sym1]).toBe('value1');
       expect(result[sym2]).toBe('value2');
@@ -165,7 +165,7 @@ describe('Object utilities', () => {
       const sym = Symbol('test');
       const target = { foo: 'bar' };
       const source = { [sym]: 'value', baz: 'qux' };
-      
+
       const result = assignSymbols(target, source);
       expect(result[sym]).toBe('value');
       expect(result).toHaveProperty('foo', 'bar');
@@ -191,7 +191,7 @@ describe('Object utilities', () => {
       const proto = { inherited: 'value' };
       const obj = Object.create(proto);
       obj.own = 'property';
-      
+
       const result = toPlainObject(obj);
       expect(result).toEqual({ own: 'property' });
       expect(result).not.toHaveProperty('inherited');
@@ -227,9 +227,9 @@ describe('Object utilities', () => {
     });
 
     it('should return maximum depth', () => {
-      const obj = { 
+      const obj = {
         shallow: 'value',
-        deep: { a: { b: { c: 'deepest' } } }
+        deep: { a: { b: { c: 'deepest' } } },
       };
       expect(getDepth(obj)).toBe(4);
     });
@@ -260,22 +260,22 @@ describe('Object utilities', () => {
       expect(result).toEqual({
         'items[0]': 'a',
         'items[1]': 'b',
-        'items[2]': 'c'
+        'items[2]': 'c',
       });
     });
 
     it('should flatten complex nested structures', () => {
-      const obj = { 
-        user: { 
+      const obj = {
+        user: {
           name: 'John',
-          tags: ['admin', 'user']
-        }
+          tags: ['admin', 'user'],
+        },
       };
       const result = flattenObject(obj);
       expect(result).toEqual({
         'user[name]': 'John',
         'user[tags][0]': 'admin',
-        'user[tags][1]': 'user'
+        'user[tags][1]': 'user',
       });
     });
 
@@ -284,7 +284,7 @@ describe('Object utilities', () => {
       const result = flattenObject(obj, 'prefix');
       expect(result).toEqual({
         'prefix[a]': 1,
-        'prefix[b]': 2
+        'prefix[b]': 2,
       });
     });
 
@@ -293,7 +293,7 @@ describe('Object utilities', () => {
       const result = flattenObject(obj);
       expect(result).toEqual({
         'items[0][id]': 1,
-        'items[1][id]': 2
+        'items[1][id]': 2,
       });
     });
   });
@@ -321,7 +321,7 @@ describe('Object utilities', () => {
       const obj = {
         'items[0]': 'a',
         'items[1]': 'b',
-        'items[2]': 'c'
+        'items[2]': 'c',
       };
       const result = unflattenObject(obj);
       expect(result).toEqual({ items: ['a', 'b', 'c'] });
@@ -331,25 +331,25 @@ describe('Object utilities', () => {
       const obj = {
         'user[name]': 'John',
         'user[tags][0]': 'admin',
-        'user[tags][1]': 'user'
+        'user[tags][1]': 'user',
       };
       const result = unflattenObject(obj);
       expect(result).toEqual({
         user: {
           name: 'John',
-          tags: ['admin', 'user']
-        }
+          tags: ['admin', 'user'],
+        },
       });
     });
 
     it('should handle mixed array and object indices', () => {
       const obj = {
         'items[0][id]': 1,
-        'items[1][id]': 2
+        'items[1][id]': 2,
       };
       const result = unflattenObject(obj);
       expect(result).toEqual({
-        items: [{ id: 1 }, { id: 2 }]
+        items: [{ id: 1 }, { id: 2 }],
       });
     });
   });

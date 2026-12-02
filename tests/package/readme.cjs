@@ -6,7 +6,10 @@ const querystring = lib.default;
 assert.equal(typeof lib.parse, 'function');
 assert.equal(querystring.parse, lib.default.parse);
 assert.deepEqual(lib.parse('a[b]=c&d=e+f'), { a: { b: 'c' }, d: 'e f' });
-assert.equal(lib.stringify({ a: { b: ['x', 'y'] } }, { arrayFormat: 'indices', encodeValuesOnly: true }), 'a[b][0]=x&a[b][1]=y');
+assert.equal(
+  lib.stringify({ a: { b: ['x', 'y'] } }, { arrayFormat: 'indices', encodeValuesOnly: true }),
+  'a[b][0]=x&a[b][1]=y'
+);
 assert.equal(new lib.QueryBuilder().add('a', 1).build(), 'a=1');
 assert.equal(lib.q.number().parse('5'), 5);
 lib.parse('constructor[prototype][polluted]=1');

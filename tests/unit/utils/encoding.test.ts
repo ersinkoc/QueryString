@@ -8,7 +8,7 @@ import {
   parseArrayValue,
   tryParseDate,
   getSafeKey,
-  compact
+  compact,
 } from '../../../src/utils/encoding';
 
 describe('Encoding utilities', () => {

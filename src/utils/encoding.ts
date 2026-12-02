@@ -10,14 +10,14 @@ export type Charset = 'utf-8' | 'iso-8859-1';
 
 function isUnreserved(c: number, allowBrackets: boolean): boolean {
   return (
-    c === 0x2D || // -
-    c === 0x2E || // .
-    c === 0x5F || // _
-    c === 0x7E || // ~
-    (allowBrackets && (c === 0x5B || c === 0x5D)) || // [ ]
+    c === 0x2d || // -
+    c === 0x2e || // .
+    c === 0x5f || // _
+    c === 0x7e || // ~
+    (allowBrackets && (c === 0x5b || c === 0x5d)) || // [ ]
     (c >= 0x30 && c <= 0x39) || // 0-9
-    (c >= 0x41 && c <= 0x5A) || // A-Z
-    (c >= 0x61 && c <= 0x7A) // a-z
+    (c >= 0x41 && c <= 0x5a) || // A-Z
+    (c >= 0x61 && c <= 0x7a) // a-z
   );
 }
 
@@ -63,12 +63,12 @@ export function encode(
     }
 
     if (charset === 'iso-8859-1') {
-      if (c <= 0xFF) {
+      if (c <= 0xff) {
         out.push(hexTable[c]!);
         continue;
       }
       const codePoint = string.codePointAt(i) as number;
-      if (codePoint > 0xFFFF) {
+      if (codePoint > 0xffff) {
         i += 1;
       }
       out.push(`%26%23${codePoint}%3B`);
@@ -76,34 +76,34 @@ export function encode(
     }
 
     if (c < 0x800) {
-      out.push(hexTable[0xC0 | (c >> 6)]! + hexTable[0x80 | (c & 0x3F)]!);
+      out.push(hexTable[0xc0 | (c >> 6)]! + hexTable[0x80 | (c & 0x3f)]!);
       continue;
     }
 
-    if (c >= 0xD800 && c <= 0xDBFF && i + 1 < string.length) {
+    if (c >= 0xd800 && c <= 0xdbff && i + 1 < string.length) {
       const next = string.charCodeAt(i + 1);
-      if (next >= 0xDC00 && next <= 0xDFFF) {
+      if (next >= 0xdc00 && next <= 0xdfff) {
         i += 1;
-        c = 0x10000 + (((c & 0x3FF) << 10) | (next & 0x3FF));
+        c = 0x10000 + (((c & 0x3ff) << 10) | (next & 0x3ff));
         out.push(
-          hexTable[0xF0 | (c >> 18)]! +
-          hexTable[0x80 | ((c >> 12) & 0x3F)]! +
-          hexTable[0x80 | ((c >> 6) & 0x3F)]! +
-          hexTable[0x80 | (c & 0x3F)]!
+          hexTable[0xf0 | (c >> 18)]! +
+            hexTable[0x80 | ((c >> 12) & 0x3f)]! +
+            hexTable[0x80 | ((c >> 6) & 0x3f)]! +
+            hexTable[0x80 | (c & 0x3f)]!
         );
         continue;
       }
     }
 
-    if (c >= 0xD800 && c <= 0xDFFF) {
+    if (c >= 0xd800 && c <= 0xdfff) {
       // Lone surrogate: not representable in UTF-8, emit U+FFFD REPLACEMENT CHARACTER.
-      c = 0xFFFD;
+      c = 0xfffd;
     }
 
     out.push(
-      hexTable[0xE0 | (c >> 12)]! +
-      hexTable[0x80 | ((c >> 6) & 0x3F)]! +
-      hexTable[0x80 | (c & 0x3F)]!
+      hexTable[0xe0 | (c >> 12)]! +
+        hexTable[0x80 | ((c >> 6) & 0x3f)]! +
+        hexTable[0x80 | (c & 0x3f)]!
     );
   }
 
@@ -129,7 +129,9 @@ export function decode(str: string, charset: Charset = 'utf-8'): string {
   }
 
   if (charset === 'iso-8859-1') {
-    return withSpaces.replace(/%[0-9A-Fa-f]{2}/g, (m) => String.fromCharCode(parseInt(m.slice(1), 16)));
+    return withSpaces.replace(/%[0-9A-Fa-f]{2}/g, (m) =>
+      String.fromCharCode(parseInt(m.slice(1), 16))
+    );
   }
 
   try {
@@ -169,15 +171,15 @@ function decodeUtf8Lenient(run: string): string {
       out += String.fromCharCode(b0);
       i += 1;
       continue;
-    } else if (b0 >= 0xC2 && b0 <= 0xDF) {
+    } else if (b0 >= 0xc2 && b0 <= 0xdf) {
       needed = 1;
       min = 0x80;
-      codePoint = b0 & 0x1F;
-    } else if (b0 >= 0xE0 && b0 <= 0xEF) {
+      codePoint = b0 & 0x1f;
+    } else if (b0 >= 0xe0 && b0 <= 0xef) {
       needed = 2;
       min = 0x800;
-      codePoint = b0 & 0x0F;
-    } else if (b0 >= 0xF0 && b0 <= 0xF4) {
+      codePoint = b0 & 0x0f;
+    } else if (b0 >= 0xf0 && b0 <= 0xf4) {
       needed = 3;
       min = 0x10000;
       codePoint = b0 & 0x07;
@@ -187,14 +189,17 @@ function decodeUtf8Lenient(run: string): string {
     if (valid) {
       for (let k = 1; k <= needed; k++) {
         const b = bytes[i + k];
-        if (b === undefined || (b & 0xC0) !== 0x80) {
+        if (b === undefined || (b & 0xc0) !== 0x80) {
           valid = false;
           break;
         }
-        codePoint = (codePoint << 6) | (b & 0x3F);
+        codePoint = (codePoint << 6) | (b & 0x3f);
       }
     }
-    if (valid && (codePoint < min || codePoint > 0x10FFFF || (codePoint >= 0xD800 && codePoint <= 0xDFFF))) {
+    if (
+      valid &&
+      (codePoint < min || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff))
+    ) {
       valid = false;
     }
 
@@ -211,7 +216,7 @@ function decodeUtf8Lenient(run: string): string {
 
 export function isNonASCII(str: string): boolean {
   for (let i = 0; i < str.length; ++i) {
-    if (str.charCodeAt(i) > 0x7F) {
+    if (str.charCodeAt(i) > 0x7f) {
       return true;
     }
   }
@@ -221,11 +226,14 @@ export function isNonASCII(str: string): boolean {
 export function interpretNumericEntities(str: string): string {
   return str.replace(/&#(\d{1,7});/g, (match, entity: string) => {
     const code = parseInt(entity, 10);
-    return code <= 0x10FFFF ? String.fromCodePoint(code) : match;
+    return code <= 0x10ffff ? String.fromCodePoint(code) : match;
   });
 }
 
-export function parseArrayValue(val: string, options: { parseNumbers?: boolean; parseBooleans?: boolean }): string | number | boolean {
+export function parseArrayValue(
+  val: string,
+  options: { parseNumbers?: boolean; parseBooleans?: boolean }
+): string | number | boolean {
   if (options.parseNumbers) {
     const numVal = Number(val);
     // Parse as number if it's a valid number and not an empty/whitespace string

@@ -32,14 +32,24 @@ import { QueryBuilder as _QueryBuilder } from './builder';
 import { q as _q, schema as _schema, validate as _validate, isValid as _isValid } from './schema';
 import { PluginManager } from './plugins';
 import { createSecureParser } from './security';
-import { type ParseOptions, type StringifyOptions, type QueryBuilderOptions, type SecurityOptions, type ParsedQuery } from './types';
+import {
+  type ParseOptions,
+  type StringifyOptions,
+  type QueryBuilderOptions,
+  type SecurityOptions,
+  type ParsedQuery,
+} from './types';
 
 const defaultPluginManager = new PluginManager();
 
 export const querystring = {
-  parse: (input: string, options?: ParseOptions & { plugins?: boolean | PluginManager }): ParsedQuery => {
+  parse: (
+    input: string,
+    options?: ParseOptions & { plugins?: boolean | PluginManager }
+  ): ParsedQuery => {
     const { plugins, ...parseOptions } = options || {};
-    const pluginManager = plugins === true ? defaultPluginManager : plugins instanceof PluginManager ? plugins : null;
+    const pluginManager =
+      plugins === true ? defaultPluginManager : plugins instanceof PluginManager ? plugins : null;
 
     if (pluginManager) {
       const processedInput = pluginManager.applyBeforeParse(input, parseOptions);
@@ -50,9 +60,13 @@ export const querystring = {
     return _parse(input, parseOptions);
   },
 
-  stringify: (obj: unknown, options?: StringifyOptions & { plugins?: boolean | PluginManager }): string => {
+  stringify: (
+    obj: unknown,
+    options?: StringifyOptions & { plugins?: boolean | PluginManager }
+  ): string => {
     const { plugins, ...stringifyOptions } = options || {};
-    const pluginManager = plugins === true ? defaultPluginManager : plugins instanceof PluginManager ? plugins : null;
+    const pluginManager =
+      plugins === true ? defaultPluginManager : plugins instanceof PluginManager ? plugins : null;
 
     if (pluginManager) {
       const processedObj = pluginManager.applyBeforeStringify(obj as ParsedQuery, stringifyOptions);
@@ -76,7 +90,10 @@ export const querystring = {
 
   plugins: defaultPluginManager,
 
-  createSecureParser: (options?: SecurityOptions): ((input: string, options?: ParseOptions) => ParsedQuery) => createSecureParser(_parse, options),
+  createSecureParser: (
+    options?: SecurityOptions
+  ): ((input: string, options?: ParseOptions) => ParsedQuery) =>
+    createSecureParser(_parse, options),
 
   version: '1.3.0',
 };

@@ -9,7 +9,7 @@ import {
   base64Plugin,
   compressPlugin,
   normalizePlugin,
-  createCustomPlugin
+  createCustomPlugin,
 } from '../../src/plugins';
 import { type ParseOptions, type StringifyOptions } from '../../src/types';
 
@@ -24,7 +24,7 @@ describe('Plugin System', () => {
     it('should register plugins', () => {
       const plugin = createPlugin({
         name: 'test',
-        beforeParse: (input) => input
+        beforeParse: (input) => input,
       });
 
       manager.register(plugin);
@@ -65,10 +65,7 @@ describe('Plugin System', () => {
     });
 
     it('should create manager with initial plugins', () => {
-      const plugins = [
-        createPlugin({ name: 'plugin1' }),
-        createPlugin({ name: 'plugin2' })
-      ];
+      const plugins = [createPlugin({ name: 'plugin1' }), createPlugin({ name: 'plugin2' })];
       const newManager = PluginManager.create(plugins);
       expect(newManager.list()).toEqual(['plugin1', 'plugin2']);
     });
@@ -78,57 +75,71 @@ describe('Plugin System', () => {
       const stringifyOptions: StringifyOptions = {};
 
       it('should apply beforeParse hooks', () => {
-        manager.register(createPlugin({
-          name: 'uppercase',
-          beforeParse: (input) => input.toUpperCase()
-        }));
-        manager.register(createPlugin({
-          name: 'prefix',
-          beforeParse: (input) => 'PREFIX_' + input
-        }));
+        manager.register(
+          createPlugin({
+            name: 'uppercase',
+            beforeParse: (input) => input.toUpperCase(),
+          })
+        );
+        manager.register(
+          createPlugin({
+            name: 'prefix',
+            beforeParse: (input) => 'PREFIX_' + input,
+          })
+        );
 
         const result = manager.applyBeforeParse('test', options);
         expect(result).toBe('PREFIX_TEST');
       });
 
       it('should apply afterParse hooks', () => {
-        manager.register(createPlugin({
-          name: 'addField',
-          afterParse: (result) => ({ ...result, added: true })
-        }));
+        manager.register(
+          createPlugin({
+            name: 'addField',
+            afterParse: (result) => ({ ...result, added: true }),
+          })
+        );
 
         const result = manager.applyAfterParse({ foo: 'bar' }, options);
         expect(result).toEqual({ foo: 'bar', added: true });
       });
 
       it('should apply beforeStringify hooks', () => {
-        manager.register(createPlugin({
-          name: 'addTimestamp',
-          beforeStringify: (obj) => ({ ...obj, timestamp: 123 })
-        }));
+        manager.register(
+          createPlugin({
+            name: 'addTimestamp',
+            beforeStringify: (obj) => ({ ...obj, timestamp: 123 }),
+          })
+        );
 
         const result = manager.applyBeforeStringify({ foo: 'bar' }, stringifyOptions);
         expect(result).toEqual({ foo: 'bar', timestamp: 123 });
       });
 
       it('should apply afterStringify hooks', () => {
-        manager.register(createPlugin({
-          name: 'uppercase',
-          afterStringify: (result) => result.toUpperCase()
-        }));
+        manager.register(
+          createPlugin({
+            name: 'uppercase',
+            afterStringify: (result) => result.toUpperCase(),
+          })
+        );
 
         const result = manager.applyAfterStringify('foo=bar', stringifyOptions);
         expect(result).toBe('FOO=BAR');
       });
 
       it('should skip plugins without specific hooks', () => {
-        manager.register(createPlugin({
-          name: 'partial',
-          beforeParse: (input) => input + '_modified'
-        }));
+        manager.register(
+          createPlugin({
+            name: 'partial',
+            beforeParse: (input) => input + '_modified',
+          })
+        );
 
         expect(manager.applyAfterParse({ foo: 'bar' }, options)).toEqual({ foo: 'bar' });
-        expect(manager.applyBeforeStringify({ foo: 'bar' }, stringifyOptions)).toEqual({ foo: 'bar' });
+        expect(manager.applyBeforeStringify({ foo: 'bar' }, stringifyOptions)).toEqual({
+          foo: 'bar',
+        });
         expect(manager.applyAfterStringify('foo=bar', stringifyOptions)).toBe('foo=bar');
       });
     });
@@ -173,12 +184,12 @@ describe('Plugin System', () => {
           nil: null,
           undef: undefined,
           emptyArray: [],
-          filledArray: [1, 2]
+          filledArray: [1, 2],
         };
         const result = filterEmptyPlugin.beforeStringify!(input, {});
         expect(result).toEqual({
           foo: 'bar',
-          filledArray: [1, 2]
+          filledArray: [1, 2],
         });
       });
     });
@@ -204,11 +215,14 @@ describe('Plugin System', () => {
 
       it('should handle base64 decoding errors in catch block', () => {
         // Mock globalThis to simulate error conditions
-        vi.stubGlobal('atob', vi.fn().mockImplementation(() => {
-          throw new Error('Base64 decode error');
-        }));
+        vi.stubGlobal(
+          'atob',
+          vi.fn().mockImplementation(() => {
+            throw new Error('Base64 decode error');
+          })
+        );
         vi.stubGlobal('Buffer', undefined);
-        
+
         try {
           const result = base64Plugin.beforeParse!('invalid-base64', {});
           expect(result).toBe('invalid-base64');
@@ -222,17 +236,18 @@ describe('Plugin System', () => {
         vi.stubGlobal('btoa', undefined);
         vi.stubGlobal('atob', undefined);
         vi.stubGlobal('Buffer', {
-          from: vi.fn()
+          from: vi
+            .fn()
             .mockReturnValueOnce({ toString: () => 'dGVzdA==' }) // afterStringify
             .mockReturnValueOnce({ toString: () => 'test' }) // beforeParse decode
             .mockReturnValueOnce({ toString: () => 'dGVzdA==' }), // beforeParse reEncode
         });
-        
+
         try {
           // Test afterStringify
           const encoded = base64Plugin.afterStringify!('test', {});
           expect(encoded).toBe('dGVzdA==');
-          
+
           // Test beforeParse with valid base64
           const decoded = base64Plugin.beforeParse!('dGVzdA==', {});
           expect(decoded).toBe('test');
@@ -246,12 +261,12 @@ describe('Plugin System', () => {
         vi.stubGlobal('btoa', undefined);
         vi.stubGlobal('atob', undefined);
         vi.stubGlobal('Buffer', undefined);
-        
+
         try {
           // Should return original when no encoding available
           const result1 = base64Plugin.afterStringify!('test', {});
           expect(result1).toBe('test');
-          
+
           // Should return original when no decoding available
           const result2 = base64Plugin.beforeParse!('dGVzdA==', {});
           expect(result2).toBe('dGVzdA==');
@@ -265,11 +280,12 @@ describe('Plugin System', () => {
         vi.stubGlobal('btoa', undefined);
         vi.stubGlobal('atob', undefined);
         vi.stubGlobal('Buffer', {
-          from: vi.fn()
+          from: vi
+            .fn()
             .mockReturnValueOnce({ toString: () => 'test' }) // decode
             .mockReturnValueOnce({ toString: () => 'different' }), // reEncode doesn't match
         });
-        
+
         try {
           const result = base64Plugin.beforeParse!('invalid', {});
           expect(result).toBe('invalid'); // Should return original when reencoding doesn't match
@@ -283,7 +299,7 @@ describe('Plugin System', () => {
         vi.stubGlobal('atob', vi.fn().mockReturnValue('test'));
         vi.stubGlobal('btoa', vi.fn().mockReturnValue('different')); // doesn't match
         vi.stubGlobal('Buffer', undefined);
-        
+
         try {
           const result = base64Plugin.beforeParse!('invalid', {});
           expect(result).toBe('invalid'); // Should return original when reencoding doesn't match
@@ -304,7 +320,7 @@ describe('Plugin System', () => {
           ['a%3Db', 'a%3Db'],
           ['foo%26bar', 'foo%26bar'],
           ['query%3Ftest', 'query?test'],
-          ['me%40example.com', 'me@example.com']
+          ['me%40example.com', 'me@example.com'],
         ];
 
         for (const [input, expected] of tests) {
@@ -324,7 +340,7 @@ describe('Plugin System', () => {
           num: '42',
           float: '3.14',
           str: '  hello  ',
-          invalid: '42abc'
+          invalid: '42abc',
         };
         const result = normalizePlugin.afterParse!(input, {});
         expect(result).toEqual({
@@ -335,7 +351,7 @@ describe('Plugin System', () => {
           num: 42,
           float: 3.14,
           str: 'hello',
-          invalid: '42abc'
+          invalid: '42abc',
         });
       });
 
@@ -343,25 +359,25 @@ describe('Plugin System', () => {
         const input = {
           nested: {
             bool: 'true',
-            num: '42'
-          }
+            num: '42',
+          },
         };
         const result = normalizePlugin.afterParse!(input, {});
         expect(result).toEqual({
           nested: {
             bool: true,
-            num: 42
-          }
+            num: 42,
+          },
         });
       });
 
       it('should normalize arrays', () => {
         const input = {
-          arr: ['true', '42', 'hello']
+          arr: ['true', '42', 'hello'],
         };
         const result = normalizePlugin.afterParse!(input, {});
         expect(result).toEqual({
-          arr: [true, 42, 'hello']
+          arr: [true, 42, 'hello'],
         });
       });
 
@@ -370,7 +386,7 @@ describe('Plugin System', () => {
           num: 42,
           bool: true,
           nil: null,
-          undef: undefined
+          undef: undefined,
         };
         const result = normalizePlugin.afterParse!(input, {});
         expect(result).toEqual(input);
@@ -384,19 +400,22 @@ describe('Plugin System', () => {
         beforeParse: (input) => input.toUpperCase(),
         afterParse: (result) => ({ ...result, parsed: true }),
         beforeStringify: (obj) => ({ ...obj, stringified: true }),
-        afterStringify: (result) => result.toLowerCase()
+        afterStringify: (result) => result.toLowerCase(),
       });
 
       expect(plugin.name).toBe('custom');
       expect(plugin.beforeParse!('test', {} as any)).toBe('TEST');
       expect(plugin.afterParse!({ foo: 'bar' }, {} as any)).toEqual({ foo: 'bar', parsed: true });
-      expect(plugin.beforeStringify!({ foo: 'bar' }, {} as any)).toEqual({ foo: 'bar', stringified: true });
+      expect(plugin.beforeStringify!({ foo: 'bar' }, {} as any)).toEqual({
+        foo: 'bar',
+        stringified: true,
+      });
       expect(plugin.afterStringify!('FOO=BAR', {} as any)).toBe('foo=bar');
     });
 
     it('should create custom plugin with partial handlers', () => {
       const plugin = createCustomPlugin('partial', {
-        beforeParse: (input) => input + '_modified'
+        beforeParse: (input) => input + '_modified',
       });
 
       expect(plugin.name).toBe('partial');

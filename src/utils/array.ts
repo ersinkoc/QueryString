@@ -14,27 +14,27 @@ export function joinArrayFormat(
     case 'brackets':
       // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- joins any value as 1.x did
       return values.map((value) => `${key}[]=${value}`);
-    
+
     case 'indices':
       // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- joins any value as 1.x did
       return values.map((value, index) => `${key}[${index}]=${value}`);
-    
+
     case 'repeat':
       // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- joins any value as 1.x did
       return values.map((value) => `${key}=${value}`);
-    
+
     case 'comma':
       return [`${key}=${values.join(',')}`];
-    
+
     case 'separator':
       return [`${key}=${values.join(separator)}`];
-    
+
     case 'json':
       return [`${key}=${JSON.stringify(values)}`];
-    
+
     case 'bracket-separator':
       return [`${key}[]=${values.join(separator)}`];
-    
+
     default:
       // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- joins any value as 1.x did
       return values.map((value) => `${key}=${value}`);
@@ -61,14 +61,14 @@ export function parseArrayFormat(
         return value.split(',').map((v) => v.trim());
       }
       return value;
-    
+
     case 'separator':
     case 'bracket-separator':
       if (value.includes(separator)) {
         return value.split(separator).map((v) => v.trim());
       }
       return value;
-    
+
     case 'json':
       try {
         const parsed: unknown = JSON.parse(value);
@@ -76,7 +76,7 @@ export function parseArrayFormat(
       } catch {
         return value;
       }
-    
+
     default:
       return value;
   }
@@ -86,10 +86,10 @@ export function isArrayKey(key: string, format: ArrayFormat): boolean {
   switch (format) {
     case 'brackets':
       return key.endsWith('[]');
-    
+
     case 'indices':
       return /\[\d+\]$/.test(key);
-    
+
     default:
       return false;
   }
@@ -99,10 +99,10 @@ export function normalizeArrayKey(key: string, format: ArrayFormat): string {
   switch (format) {
     case 'brackets':
       return key.replace(/\[\]$/, '');
-    
+
     case 'indices':
       return key.replace(/\[\d+\]$/, '');
-    
+
     default:
       return key;
   }
@@ -134,7 +134,7 @@ export function ensureArray<T>(value: T | T[]): T[] {
 
 export function flattenArray(arr: unknown[]): unknown[] {
   const result: unknown[] = [];
-  
+
   for (const item of arr) {
     if (Array.isArray(item)) {
       result.push(...flattenArray(item));
@@ -142,7 +142,7 @@ export function flattenArray(arr: unknown[]): unknown[] {
       result.push(item);
     }
   }
-  
+
   return result;
 }
 

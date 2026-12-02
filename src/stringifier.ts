@@ -129,7 +129,8 @@ export function stringify(obj: unknown, options?: StringifyOptions): string {
   const pairs = ctx.pairs;
 
   if (sort) {
-    const sorter = typeof sort === 'function' ? sort : (a: string, b: string): number => a.localeCompare(b);
+    const sorter =
+      typeof sort === 'function' ? sort : (a: string, b: string): number => a.localeCompare(b);
     pairs.sort((a, b): number => sorter(pairKey(a), pairKey(b)));
   }
 
@@ -176,7 +177,10 @@ function stringifyObject(obj: Record<string, unknown>, prefix: string, ctx: Cont
 }
 
 function isNested(value: unknown): boolean {
-  return Array.isArray(value) || (typeof value === 'object' && value !== null && !(value instanceof Date));
+  return (
+    Array.isArray(value) ||
+    (typeof value === 'object' && value !== null && !(value instanceof Date))
+  );
 }
 
 function stringifyEntry(fullKey: string, value: unknown, ctx: Context): void {

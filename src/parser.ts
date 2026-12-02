@@ -1,9 +1,17 @@
 import { type ParseOptions, type ParsedQuery, type QueryValue, type ArrayFormat } from './types';
-import { decode, parseArrayValue, tryParseDate, interpretNumericEntities, type Charset } from './utils/encoding';
+import {
+  decode,
+  parseArrayValue,
+  tryParseDate,
+  interpretNumericEntities,
+  type Charset,
+} from './utils/encoding';
 import { hasOwn } from './utils/object';
 import { parseArrayFormat, combineArrayValues } from './utils/array';
 
-type ResolvedParseOptions = Required<Omit<ParseOptions, 'decoder'>> & { decoder: NonNullable<ParseOptions['decoder']> };
+type ResolvedParseOptions = Required<Omit<ParseOptions, 'decoder'>> & {
+  decoder: NonNullable<ParseOptions['decoder']>;
+};
 
 const defaults: ResolvedParseOptions = {
   delimiter: '&',
@@ -12,7 +20,8 @@ const defaults: ResolvedParseOptions = {
   arrayFormatSeparator: ',',
   arrayLimit: 20,
   decode: true,
-  decoder: (str: string, _defaultDecoder: (str: string) => string, charset: Charset): string => decode(str, charset),
+  decoder: (str: string, _defaultDecoder: (str: string) => string, charset: Charset): string =>
+    decode(str, charset),
   charset: 'utf-8',
   charsetSentinel: false,
   interpretNumericEntities: false,
@@ -35,7 +44,11 @@ const defaults: ResolvedParseOptions = {
 
 const UTF8_SENTINEL = 'utf8=%E2%9C%93';
 const ISO_SENTINEL = 'utf8=%26%2310003%3B';
-const SPLIT_FORMATS: ReadonlySet<ArrayFormat> = new Set<ArrayFormat>(['comma', 'separator', 'bracket-separator']);
+const SPLIT_FORMATS: ReadonlySet<ArrayFormat> = new Set<ArrayFormat>([
+  'comma',
+  'separator',
+  'bracket-separator',
+]);
 
 type Container = Record<string, unknown> | unknown[];
 
@@ -96,7 +109,8 @@ export function parse(input: string, options?: ParseOptions): ParsedQuery {
 
   // Split at most parameterLimit + 1 times so huge inputs are rejected without building huge arrays.
   const limit = Number.isFinite(parameterLimit) && parameterLimit >= 0 ? parameterLimit : Infinity;
-  const pairs = limit === Infinity ? queryString.split(delimiter) : queryString.split(delimiter, limit + 1);
+  const pairs =
+    limit === Infinity ? queryString.split(delimiter) : queryString.split(delimiter, limit + 1);
 
   if (pairs.length > limit) {
     throw new Error(`Parameter limit exceeded. Maximum allowed: ${parameterLimit}`);
@@ -119,11 +133,14 @@ export function parse(input: string, options?: ParseOptions): ParsedQuery {
     }
   }
 
-  const coercion = typeof typeCoercion === 'object' && typeCoercion !== null ? typeCoercion : {
-    numbers: typeCoercion === true || parseNumbers,
-    booleans: typeCoercion === true || parseBooleans,
-    dates: typeCoercion === true || parseDates,
-  };
+  const coercion =
+    typeof typeCoercion === 'object' && typeCoercion !== null
+      ? typeCoercion
+      : {
+          numbers: typeCoercion === true || parseNumbers,
+          booleans: typeCoercion === true || parseBooleans,
+          dates: typeCoercion === true || parseDates,
+        };
 
   const decodeComponent = (str: string): string =>
     shouldDecode ? decoder(str, (s: string): string => decode(s, charset), charset) : str;
@@ -155,7 +172,8 @@ export function parse(input: string, options?: ParseOptions): ParsedQuery {
     } else if (parseArrays && SPLIT_FORMATS.has(arrayFormat)) {
       // Split before decoding so an encoded separator inside a value (e.g. %2C) stays part of the value.
       const separator = arrayFormat === 'comma' ? ',' : arrayFormatSeparator;
-      const parts = separator && rawValue.includes(separator) ? rawValue.split(separator) : [rawValue];
+      const parts =
+        separator && rawValue.includes(separator) ? rawValue.split(separator) : [rawValue];
       const decoded = parts.map((part) => finishValue(decodeComponent(part)));
       value = decoded.length === 1 ? decoded[0] : (decoded as QueryValue);
     } else {
@@ -187,7 +205,10 @@ export function parse(input: string, options?: ParseOptions): ParsedQuery {
     }
     let parsed: QueryValue = out;
     if (coercion.numbers || coercion.booleans) {
-      parsed = parseArrayValue(out, { parseNumbers: coercion.numbers, parseBooleans: coercion.booleans });
+      parsed = parseArrayValue(out, {
+        parseNumbers: coercion.numbers,
+        parseBooleans: coercion.booleans,
+      });
     }
     if (coercion.dates && typeof parsed === 'string') {
       const date = tryParseDate(parsed);
@@ -272,7 +293,12 @@ function isContainer(value: unknown): value is Container {
   return typeof value === 'object' && value !== null && !(value instanceof Date);
 }
 
-function assign(result: ParsedQuery, segments: string[], value: QueryValue, options: AssignOptions): void {
+function assign(
+  result: ParsedQuery,
+  segments: string[],
+  value: QueryValue,
+  options: AssignOptions
+): void {
   let keys = segments;
   let append = false;
   if (keys.length > 1 && keys[keys.length - 1] === '') {
@@ -318,7 +344,13 @@ function assign(result: ParsedQuery, segments: string[], value: QueryValue, opti
   }
 }
 
-function setValue(target: Container, key: string, value: QueryValue, append: boolean, options: AssignOptions): void {
+function setValue(
+  target: Container,
+  key: string,
+  value: QueryValue,
+  append: boolean,
+  options: AssignOptions
+): void {
   const record = target as Record<string, unknown>;
   const exists = hasOwn(target, key);
   const existing = exists ? record[key] : undefined;
@@ -330,7 +362,7 @@ function setValue(target: Container, key: string, value: QueryValue, append: boo
       // `a[b]=1&a[]=2`: the array-append lands at the next free numeric key.
       let index = 0;
       while (hasOwn(existing, String(index))) index++;
-      (existing)[index] = value;
+      existing[index] = value;
     } else {
       record[key] = combineArrayValues(existing as QueryValue, value);
     }
@@ -390,7 +422,8 @@ export function parseUrl(url: string, options?: ParseOptions): { url: string; qu
   }
 
   const baseUrl = url.slice(0, queryIndex);
-  const queryString = hashIndex === -1 ? url.slice(queryIndex + 1) : url.slice(queryIndex + 1, hashIndex);
+  const queryString =
+    hashIndex === -1 ? url.slice(queryIndex + 1) : url.slice(queryIndex + 1, hashIndex);
   const query = parse(queryString, options);
 
   return { url: baseUrl, query };

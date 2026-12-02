@@ -54,7 +54,9 @@ describe('QueryBuilder', () => {
     });
 
     it('should throw on non-array to addArray', () => {
-      expect(() => builder.addArray('items', 'not-array' as any)).toThrow('Values must be an array');
+      expect(() => builder.addArray('items', 'not-array' as any)).toThrow(
+        'Values must be an array'
+      );
     });
 
     it('should add objects', () => {
@@ -63,7 +65,9 @@ describe('QueryBuilder', () => {
     });
 
     it('should throw on non-object to addObject', () => {
-      expect(() => builder.addObject('user', 'not-object' as any)).toThrow('Value must be an object');
+      expect(() => builder.addObject('user', 'not-object' as any)).toThrow(
+        'Value must be an object'
+      );
     });
 
     it('should append values', () => {
@@ -138,7 +142,7 @@ describe('QueryBuilder', () => {
       expect(builder.entries()).toEqual([
         ['foo', 'bar'],
         ['baz', 'qux'],
-        ['num', 42]
+        ['num', 42],
       ]);
     });
 
@@ -150,7 +154,7 @@ describe('QueryBuilder', () => {
       expect(result).toEqual([
         ['foo', 'bar'],
         ['baz', 'qux'],
-        ['num', 42]
+        ['num', 42],
       ]);
     });
 
@@ -202,7 +206,7 @@ describe('QueryBuilder', () => {
       builder.add('foo', 'bar');
       const clone = builder.clone();
       clone.add('baz', 'qux');
-      
+
       expect(builder.toObject()).toEqual({ foo: 'bar' });
       expect(clone.toObject()).toEqual({ foo: 'bar', baz: 'qux' });
     });
@@ -304,12 +308,18 @@ describe('QueryBuilder', () => {
 
     it('should handle unless with function condition', () => {
       builder.add('existing', 'value');
-      builder.unless((b) => b.has('existing'), (b) => b.add('foo', 'bar'));
+      builder.unless(
+        (b) => b.has('existing'),
+        (b) => b.add('foo', 'bar')
+      );
       expect(builder.has('foo')).toBe(false); // foo should not be added
     });
 
     it('should handle unless with function condition when false', () => {
-      builder.unless((b) => b.has('nonexistent'), (b) => b.add('foo', 'bar'));
+      builder.unless(
+        (b) => b.has('nonexistent'),
+        (b) => b.add('foo', 'bar')
+      );
       expect(builder.has('foo')).toBe(true); // foo should be added
     });
 
@@ -335,7 +345,9 @@ describe('QueryBuilder', () => {
     });
 
     it('should convert to string with options', () => {
-      expect(builder.toString({ arrayFormat: 'brackets' })).toBe('foo=bar&nums[]=1&nums[]=2&nums[]=3');
+      expect(builder.toString({ arrayFormat: 'brackets' })).toBe(
+        'foo=bar&nums[]=1&nums[]=2&nums[]=3'
+      );
     });
 
     it('should build (alias for toString)', () => {
@@ -349,7 +361,9 @@ describe('QueryBuilder', () => {
     });
 
     it('should convert to URL with custom base', () => {
-      expect(builder.toUrl('https://example.com')).toBe('https://example.com?foo=bar&nums=1&nums=2&nums=3');
+      expect(builder.toUrl('https://example.com')).toBe(
+        'https://example.com?foo=bar&nums=1&nums=2&nums=3'
+      );
     });
 
     it('should throw when no URL provided', () => {
@@ -357,7 +371,9 @@ describe('QueryBuilder', () => {
     });
 
     it('should buildUrl (alias for toUrl)', () => {
-      expect(builder.buildUrl('https://example.com')).toBe('https://example.com?foo=bar&nums=1&nums=2&nums=3');
+      expect(builder.buildUrl('https://example.com')).toBe(
+        'https://example.com?foo=bar&nums=1&nums=2&nums=3'
+      );
     });
   });
 

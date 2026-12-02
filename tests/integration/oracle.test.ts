@@ -9,26 +9,48 @@ import type { ArrayFormat } from '../../src';
 const RUNS = Number(process.env.FC_RUNS) || 300;
 
 // Keys that are unambiguous in bracket/dot syntax and are not Object.prototype names or array indices.
-const keyChars = fc.constantFrom('a', 'b', 'Z', '_', '~', '-', 'é', '😀', ' ', '&', '=', '%', '+', '1');
+const keyChars = fc.constantFrom(
+  'a',
+  'b',
+  'Z',
+  '_',
+  '~',
+  '-',
+  'é',
+  '😀',
+  ' ',
+  '&',
+  '=',
+  '%',
+  '+',
+  '1'
+);
 const keyArb = fc
   .array(keyChars, { minLength: 1, maxLength: 8 })
   .map((chars) => chars.join(''))
-  .filter((k) => !/^\d+$/.test(k) && !Object.prototype.hasOwnProperty.call(Object.prototype, k) && k !== '__proto__');
+  .filter(
+    (k) =>
+      !/^\d+$/.test(k) &&
+      !Object.prototype.hasOwnProperty.call(Object.prototype, k) &&
+      k !== '__proto__'
+  );
 
 // Any string value, including unicode, separators and percent signs (but no lone surrogates).
 const valueArb = fc.string({ unit: 'grapheme', maxLength: 12 });
 
 type Tree = { [key: string]: string | string[] | Tree };
 
-const treeArb: fc.Arbitrary<Tree> = fc.letrec<{ tree: Tree; node: string | string[] | Tree }>((tie) => ({
-  tree: fc.dictionary(keyArb, tie('node'), { minKeys: 1, maxKeys: 4 }),
-  node: fc.oneof(
-    { depthSize: 'small' },
-    valueArb,
-    fc.array(valueArb, { minLength: 2, maxLength: 5 }),
-    tie('tree')
-  ),
-})).tree;
+const treeArb: fc.Arbitrary<Tree> = fc.letrec<{ tree: Tree; node: string | string[] | Tree }>(
+  (tie) => ({
+    tree: fc.dictionary(keyArb, tie('node'), { minKeys: 1, maxKeys: 4 }),
+    node: fc.oneof(
+      { depthSize: 'small' },
+      valueArb,
+      fc.array(valueArb, { minLength: 2, maxLength: 5 }),
+      tie('tree')
+    ),
+  })
+).tree;
 
 describe('round trip: parse(stringify(x)) === x', () => {
   const formats: ArrayFormat[] = ['repeat', 'brackets', 'indices'];
@@ -48,10 +70,16 @@ describe('round trip: parse(stringify(x)) === x', () => {
 
   it('with allowDots', () => {
     const dotSafeKey = keyArb.filter((k) => !k.includes('.'));
-    const tree = fc.dictionary(dotSafeKey, fc.oneof(valueArb, fc.dictionary(dotSafeKey, valueArb, { minKeys: 1 })), { minKeys: 1 });
+    const tree = fc.dictionary(
+      dotSafeKey,
+      fc.oneof(valueArb, fc.dictionary(dotSafeKey, valueArb, { minKeys: 1 })),
+      { minKeys: 1 }
+    );
     fc.assert(
       fc.property(tree, (obj) => {
-        expect(parse(stringify(obj, { allowDots: true }), { allowDots: true, depth: 50 })).toEqual(obj);
+        expect(parse(stringify(obj, { allowDots: true }), { allowDots: true, depth: 50 })).toEqual(
+          obj
+        );
       }),
       { numRuns: RUNS }
     );
@@ -60,21 +88,35 @@ describe('round trip: parse(stringify(x)) === x', () => {
   for (const arrayFormat of ['comma', 'separator', 'bracket-separator', 'json'] as const) {
     it(`flat arrays with arrayFormat ${arrayFormat}`, () => {
       fc.assert(
-        fc.property(fc.dictionary(keyArb, fc.array(valueArb, { minLength: 2, maxLength: 5 }), { minKeys: 1 }), (obj) => {
-          const options = { arrayFormat, arrayFormatSeparator: '|' };
-          expect(parse(stringify(obj, options), options)).toEqual(obj);
-        }),
+        fc.property(
+          fc.dictionary(keyArb, fc.array(valueArb, { minLength: 2, maxLength: 5 }), { minKeys: 1 }),
+          (obj) => {
+            const options = { arrayFormat, arrayFormatSeparator: '|' };
+            expect(parse(stringify(obj, options), options)).toEqual(obj);
+          }
+        ),
         { numRuns: RUNS }
       );
     });
   }
 
   it('iso-8859-1 for latin-1 text', () => {
-    const latin1 = fc.string({ unit: fc.integer({ min: 0x20, max: 0xff }).map((c) => String.fromCharCode(c)) });
+    const latin1 = fc.string({
+      unit: fc.integer({ min: 0x20, max: 0xff }).map((c) => String.fromCharCode(c)),
+    });
     fc.assert(
-      fc.property(fc.dictionary(keyArb.filter((k) => !k.includes('😀')), latin1, { minKeys: 1 }), (obj) => {
-        expect(parse(stringify(obj, { charset: 'iso-8859-1' }), { charset: 'iso-8859-1' })).toEqual(obj);
-      }),
+      fc.property(
+        fc.dictionary(
+          keyArb.filter((k) => !k.includes('😀')),
+          latin1,
+          { minKeys: 1 }
+        ),
+        (obj) => {
+          expect(
+            parse(stringify(obj, { charset: 'iso-8859-1' }), { charset: 'iso-8859-1' })
+          ).toEqual(obj);
+        }
+      ),
       { numRuns: RUNS }
     );
   });
@@ -91,14 +133,42 @@ describe('round trip: parse(stringify(x)) === x', () => {
   });
 
   it('parse never throws on arbitrary input', () => {
-    const chars = fc.constantFrom('a', 'b', '[', ']', '.', '=', '&', '%', '2', 'F', '+', '_', 'p', 'r', 'o', 't', ' ', 'é', '\ud800');
+    const chars = fc.constantFrom(
+      'a',
+      'b',
+      '[',
+      ']',
+      '.',
+      '=',
+      '&',
+      '%',
+      '2',
+      'F',
+      '+',
+      '_',
+      'p',
+      'r',
+      'o',
+      't',
+      ' ',
+      'é',
+      '\ud800'
+    );
     fc.assert(
-      fc.property(fc.array(chars, { maxLength: 80 }).map((parts) => parts.join('')), (input) => {
-        for (const options of [{}, { allowDots: true }, { arrayFormat: 'comma' as const }, { strictNullHandling: true }]) {
-          expect(() => parse(input, options)).not.toThrow();
+      fc.property(
+        fc.array(chars, { maxLength: 80 }).map((parts) => parts.join('')),
+        (input) => {
+          for (const options of [
+            {},
+            { allowDots: true },
+            { arrayFormat: 'comma' as const },
+            { strictNullHandling: true },
+          ]) {
+            expect(() => parse(input, options)).not.toThrow();
+          }
+          expect(({} as Record<string, unknown>).p).toBeUndefined();
         }
-        expect(({} as Record<string, unknown>).p).toBeUndefined();
-      }),
+      ),
       { numRuns: RUNS }
     );
   });
@@ -111,7 +181,9 @@ describe('agreement with URLSearchParams', () => {
         const ours = parse(stringify(obj));
         const theirs = Object.fromEntries(new URLSearchParams(stringify(obj)));
         expect(ours).toEqual(theirs);
-        expect(Object.fromEntries(new URLSearchParams(stringify(obj, { format: 'RFC1738' })))).toEqual(obj);
+        expect(
+          Object.fromEntries(new URLSearchParams(stringify(obj, { format: 'RFC1738' })))
+        ).toEqual(obj);
       }),
       { numRuns: RUNS }
     );
@@ -164,13 +236,21 @@ describe('agreement with qs', () => {
 
   it('parse with iso-8859-1 and the charset sentinel matches', () => {
     for (const input of ['utf8=%26%2310003%3B&a=%E4', 'utf8=%E2%9C%93&a=%C3%A4']) {
-      expect(parse(input, { charsetSentinel: true })).toEqual(qs.parse(input, { charsetSentinel: true }));
+      expect(parse(input, { charsetSentinel: true })).toEqual(
+        qs.parse(input, { charsetSentinel: true })
+      );
     }
-    expect(parse('a=%E4', { charset: 'iso-8859-1' })).toEqual(qs.parse('a=%E4', { charset: 'iso-8859-1' }));
+    expect(parse('a=%E4', { charset: 'iso-8859-1' })).toEqual(
+      qs.parse('a=%E4', { charset: 'iso-8859-1' })
+    );
   });
 
   it('stringify of flat and nested data matches (encodeValuesOnly)', () => {
-    const flatArb = fc.dictionary(keyArb, fc.oneof(valueArb, fc.array(valueArb, { minLength: 1, maxLength: 4 })), { minKeys: 1 });
+    const flatArb = fc.dictionary(
+      keyArb,
+      fc.oneof(valueArb, fc.array(valueArb, { minLength: 1, maxLength: 4 })),
+      { minKeys: 1 }
+    );
     for (const arrayFormat of ['repeat', 'brackets', 'indices', 'comma'] as const) {
       fc.assert(
         fc.property(flatArb, (obj) => {
@@ -185,8 +265,14 @@ describe('agreement with qs', () => {
     expect(stringify(nested, { arrayFormat: 'indices', encodeValuesOnly: true })).toBe(
       qs.stringify(nested, { arrayFormat: 'indices', encodeValuesOnly: true })
     );
-    expect(stringify({ a: 'ä☺' }, { charset: 'iso-8859-1' })).toBe(qs.stringify({ a: 'ä☺' }, { charset: 'iso-8859-1' }));
-    expect(stringify({ a: null, b: 'x' }, { skipNulls: true })).toBe(qs.stringify({ a: null, b: 'x' }, { skipNulls: true }));
-    expect(stringify({ a: null }, { strictNullHandling: true })).toBe(qs.stringify({ a: null }, { strictNullHandling: true }));
+    expect(stringify({ a: 'ä☺' }, { charset: 'iso-8859-1' })).toBe(
+      qs.stringify({ a: 'ä☺' }, { charset: 'iso-8859-1' })
+    );
+    expect(stringify({ a: null, b: 'x' }, { skipNulls: true })).toBe(
+      qs.stringify({ a: null, b: 'x' }, { skipNulls: true })
+    );
+    expect(stringify({ a: null }, { strictNullHandling: true })).toBe(
+      qs.stringify({ a: null }, { strictNullHandling: true })
+    );
   });
 });

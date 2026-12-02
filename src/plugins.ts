@@ -1,4 +1,9 @@
-import { type QueryStringPlugin, type ParseOptions, type StringifyOptions, type ParsedQuery } from './types';
+import {
+  type QueryStringPlugin,
+  type ParseOptions,
+  type StringifyOptions,
+  type ParsedQuery,
+} from './types';
 import { setOwn } from './utils/object';
 
 interface GlobalWithEncoding {
@@ -16,11 +21,11 @@ export class PluginManager {
     if (!plugin.name) {
       throw new Error('Plugin must have a name');
     }
-    
+
     if (this.plugins.has(plugin.name)) {
       throw new Error(`Plugin "${plugin.name}" is already registered`);
     }
-    
+
     this.plugins.set(plugin.name, plugin);
     return this;
   }
@@ -95,13 +100,13 @@ export class PluginManager {
 
   static create(plugins?: QueryStringPlugin[]): PluginManager {
     const manager = new PluginManager();
-    
+
     if (plugins) {
       for (const plugin of plugins) {
         manager.register(plugin);
       }
     }
-    
+
     return manager;
   }
 }
@@ -123,11 +128,11 @@ export const sortKeysPlugin = createPlugin({
   beforeStringify: (obj: ParsedQuery): ParsedQuery => {
     const sorted: ParsedQuery = {};
     const keys = Object.keys(obj).sort();
-    
+
     for (const key of keys) {
       setOwn(sorted, key, obj[key]);
     }
-    
+
     return sorted;
   },
 });
@@ -136,7 +141,7 @@ export const lowercaseKeysPlugin = createPlugin({
   name: 'lowercaseKeys',
   afterParse: (result: ParsedQuery): ParsedQuery => {
     const transformed: ParsedQuery = {};
-    
+
     for (const [key, value] of Object.entries(result)) {
       const lower = key.toLowerCase();
       // `__PROTO__` would become `__proto__`, which the parser never produces; drop it.
@@ -144,12 +149,12 @@ export const lowercaseKeysPlugin = createPlugin({
         transformed[lower] = value;
       }
     }
-    
+
     return transformed;
   },
   beforeStringify: (obj: ParsedQuery): ParsedQuery => {
     const transformed: ParsedQuery = {};
-    
+
     for (const [key, value] of Object.entries(obj)) {
       const lower = key.toLowerCase();
       // `__PROTO__` would become `__proto__`, which the parser never produces; drop it.
@@ -157,7 +162,7 @@ export const lowercaseKeysPlugin = createPlugin({
         transformed[lower] = value;
       }
     }
-    
+
     return transformed;
   },
 });
@@ -166,7 +171,7 @@ export const filterEmptyPlugin = createPlugin({
   name: 'filterEmpty',
   beforeStringify: (obj: ParsedQuery): ParsedQuery => {
     const filtered: ParsedQuery = {};
-    
+
     for (const [key, value] of Object.entries(obj)) {
       if (value !== '' && value !== null && value !== undefined) {
         if (Array.isArray(value) && value.length === 0) {
@@ -175,7 +180,7 @@ export const filterEmptyPlugin = createPlugin({
         filtered[key] = value;
       }
     }
-    
+
     return filtered;
   },
 });

@@ -156,7 +156,9 @@ describe('parse: DoS limits', () => {
   });
 
   it('collapses segments beyond depth into one key instead of dropping the value', () => {
-    expect(parse('a[b][c][d][e][f][g]=x')).toEqual({ a: { b: { c: { d: { e: { f: { '[g]': 'x' } } } } } } });
+    expect(parse('a[b][c][d][e][f][g]=x')).toEqual({
+      a: { b: { c: { d: { e: { f: { '[g]': 'x' } } } } } },
+    });
     expect(parse('a[b][c]=x', { depth: 0 })).toEqual({ 'a[b][c]': 'x' });
     expect(parse('a.b.c=x', { allowDots: true, depth: 1 })).toEqual({ a: { b: { '[c]': 'x' } } });
   });
@@ -184,7 +186,9 @@ describe('parse: DoS limits', () => {
     });
     expect(ms).toBeLessThan(2000);
     expect(result).toHaveProperty('a.b.b');
-    expect(elapsed(() => parse('a' + '.b'.repeat(200_000) + '=1', { allowDots: true }))).toBeLessThan(2000);
+    expect(
+      elapsed(() => parse('a' + '.b'.repeat(200_000) + '=1', { allowDots: true }))
+    ).toBeLessThan(2000);
   });
 
   it('parses many parameters in linear time', () => {
@@ -196,7 +200,8 @@ describe('parse: DoS limits', () => {
   });
 
   it('handles long values and malformed escapes in linear time', () => {
-    const long = 'a=' + '%E0%A4'.repeat(100_000) + '&b=' + '%'.repeat(200_000) + '&c=' + '+'.repeat(200_000);
+    const long =
+      'a=' + '%E0%A4'.repeat(100_000) + '&b=' + '%'.repeat(200_000) + '&c=' + '+'.repeat(200_000);
     expect(elapsed(() => parse(long))).toBeLessThan(2000);
   });
 });
@@ -223,7 +228,7 @@ describe('parse: decoding', () => {
       b: '✓',
       c: '😀',
       d: 'a b',
-      'é': '1',
+      é: '1',
     });
   });
 
@@ -233,12 +238,16 @@ describe('parse: decoding', () => {
 
   it('switches charset from the utf8 sentinel and removes only the exact sentinel pair', () => {
     expect(parse('utf8=%26%2310003%3B&a=%E4', { charsetSentinel: true })).toEqual({ a: 'ä' });
-    expect(parse('utf8=%E2%9C%93&a=%C3%A4', { charsetSentinel: true, charset: 'iso-8859-1' })).toEqual({ a: 'ä' });
+    expect(
+      parse('utf8=%E2%9C%93&a=%C3%A4', { charsetSentinel: true, charset: 'iso-8859-1' })
+    ).toEqual({ a: 'ä' });
     expect(parse('xutf8=%E2%9C%93&a=1', { charsetSentinel: true })).toEqual({ xutf8: '✓', a: '1' });
   });
 
   it('interprets numeric entities outside the BMP', () => {
-    expect(parse('a=%26%23128512%3B', { charset: 'iso-8859-1', interpretNumericEntities: true })).toEqual({ a: '😀' });
+    expect(
+      parse('a=%26%23128512%3B', { charset: 'iso-8859-1', interpretNumericEntities: true })
+    ).toEqual({ a: '😀' });
   });
 
   it('passes the charset to a custom decoder', () => {
@@ -254,12 +263,18 @@ describe('parse: decoding', () => {
   });
 
   it('accepts dots and brackets together with allowDots', () => {
-    expect(parse('a[b]=1&c.d=2&e[f].g=3', { allowDots: true })).toEqual({ a: { b: '1' }, c: { d: '2' }, e: { f: { g: '3' } } });
+    expect(parse('a[b]=1&c.d=2&e[f].g=3', { allowDots: true })).toEqual({
+      a: { b: '1' },
+      c: { d: '2' },
+      e: { f: { g: '3' } },
+    });
   });
 
   it('splits comma values before decoding and coerces each element', () => {
     expect(parse('a=x%2Cy,z', { arrayFormat: 'comma' })).toEqual({ a: ['x,y', 'z'] });
-    expect(parse('a=1,2,true', { arrayFormat: 'comma', parseNumbers: true, parseBooleans: true })).toEqual({ a: [1, 2, true] });
+    expect(
+      parse('a=1,2,true', { arrayFormat: 'comma', parseNumbers: true, parseBooleans: true })
+    ).toEqual({ a: [1, 2, true] });
     expect(parse('a= x , y ', { arrayFormat: 'comma' })).toEqual({ a: [' x ', ' y '] });
   });
 
@@ -276,7 +291,15 @@ describe('parse: decoding', () => {
 
 describe('stringify: encoding', () => {
   it('encodes array values (no parameter injection)', () => {
-    const formats = ['repeat', 'brackets', 'indices', 'comma', 'separator', 'bracket-separator', 'json'] as const;
+    const formats = [
+      'repeat',
+      'brackets',
+      'indices',
+      'comma',
+      'separator',
+      'bracket-separator',
+      'json',
+    ] as const;
     for (const arrayFormat of formats) {
       const out = stringify({ role: ['user&admin=true', 'x'] }, { arrayFormat });
       expect(out).not.toContain('&admin=true');
@@ -297,8 +320,12 @@ describe('stringify: encoding', () => {
   });
 
   it('encodes iso-8859-1 with numeric entities for other characters', () => {
-    expect(stringify({ a: 'ä☺😀' }, { charset: 'iso-8859-1' })).toBe('a=%E4%26%239786%3B%26%23128512%3B');
-    expect(stringify({ a: 'ä' }, { charset: 'iso-8859-1', charsetSentinel: true })).toBe('utf8=%26%2310003%3B&a=%E4');
+    expect(stringify({ a: 'ä☺😀' }, { charset: 'iso-8859-1' })).toBe(
+      'a=%E4%26%239786%3B%26%23128512%3B'
+    );
+    expect(stringify({ a: 'ä' }, { charset: 'iso-8859-1', charsetSentinel: true })).toBe(
+      'utf8=%26%2310003%3B&a=%E4'
+    );
   });
 
   it('writes arrays of objects with indexed keys in every bracket format', () => {
@@ -315,14 +342,18 @@ describe('stringify: encoding', () => {
       'd=2020-01-02T03%3A04%3A05.000Z&n[d]=2020-01-02T03%3A04%3A05.000Z&a=2020-01-02T03%3A04%3A05.000Z'
     );
     expect(stringify({ d: new Date(NaN), x: 1 })).toBe('x=1');
-    expect(stringify({ d }, { serializeDate: (v) => String(v.getTime()) })).toBe(`d=${d.getTime()}`);
+    expect(stringify({ d }, { serializeDate: (v) => String(v.getTime()) })).toBe(
+      `d=${d.getTime()}`
+    );
   });
 
   it('handles null and undefined', () => {
     expect(stringify({ a: null, b: undefined, c: 1 })).toBe('a=&b=&c=1');
     expect(stringify({ a: null, b: undefined, c: 1 }, { skipNulls: true })).toBe('c=1');
     expect(stringify({ a: null }, { strictNullHandling: true })).toBe('a');
-    expect(parse(stringify({ a: null }, { strictNullHandling: true }), { strictNullHandling: true })).toEqual({ a: null });
+    expect(
+      parse(stringify({ a: null }, { strictNullHandling: true }), { strictNullHandling: true })
+    ).toEqual({ a: null });
     expect(stringify({ a: [null, 'x'] }, { skipNulls: true })).toBe('a=x');
     expect(stringify({ a: [null, 'x'] }, { arrayFormat: 'indices' })).toBe('a[0]=&a[1]=x');
   });
@@ -332,18 +363,23 @@ describe('stringify: encoding', () => {
   });
 
   it('supports indices: true when no arrayFormat is given', () => {
-    expect(stringify({ a: ['x', 'y'] }, { indices: true, encodeValuesOnly: true })).toBe('a[0]=x&a[1]=y');
+    expect(stringify({ a: ['x', 'y'] }, { indices: true, encodeValuesOnly: true })).toBe(
+      'a[0]=x&a[1]=y'
+    );
     expect(stringify({ a: ['x', 'y'] }, { indices: true, arrayFormat: 'repeat' })).toBe('a=x&a=y');
   });
 
   it('applies a custom encoder to array values and passes the part type', () => {
     const types: string[] = [];
-    const out = stringify({ a: ['x'] }, {
-      encoder: (str, defaultEncoder, _charset, type) => {
-        types.push(type);
-        return defaultEncoder(str).toUpperCase();
-      },
-    });
+    const out = stringify(
+      { a: ['x'] },
+      {
+        encoder: (str, defaultEncoder, _charset, type) => {
+          types.push(type);
+          return defaultEncoder(str).toUpperCase();
+        },
+      }
+    );
     expect(out).toBe('A=X');
     expect(types).toEqual(['key', 'value']);
   });
@@ -361,7 +397,12 @@ describe('stringify: encoding', () => {
   });
 
   it('uses the filter function return value', () => {
-    expect(stringify({ a: 1, b: 2 }, { filter: (prefix, value) => (prefix === 'b' ? (value as number) * 10 : value) })).toBe('a=1&b=20');
+    expect(
+      stringify(
+        { a: 1, b: 2 },
+        { filter: (prefix, value) => (prefix === 'b' ? (value as number) * 10 : value) }
+      )
+    ).toBe('a=1&b=20');
   });
 
   it('skips circular references', () => {
@@ -377,13 +418,20 @@ describe('stringify: encoding', () => {
 describe('URLs', () => {
   it('stringifyUrl keeps the fragment last and does not double the ?', () => {
     expect(stringifyUrl('https://x.test/p#frag', { a: 1 })).toBe('https://x.test/p?a=1#frag');
-    expect(stringifyUrl('https://x.test/p?b=2#frag', { a: 1 })).toBe('https://x.test/p?b=2&a=1#frag');
+    expect(stringifyUrl('https://x.test/p?b=2#frag', { a: 1 })).toBe(
+      'https://x.test/p?b=2&a=1#frag'
+    );
     expect(stringifyUrl('https://x.test/p?', { a: 1 })).toBe('https://x.test/p?a=1');
-    expect(stringifyUrl('https://x.test/p', { a: 1 }, { addQueryPrefix: true })).toBe('https://x.test/p?a=1');
+    expect(stringifyUrl('https://x.test/p', { a: 1 }, { addQueryPrefix: true })).toBe(
+      'https://x.test/p?a=1'
+    );
   });
 
   it('parseUrl ignores the fragment', () => {
-    expect(parseUrl('https://x.test/p?a=1#frag')).toEqual({ url: 'https://x.test/p', query: { a: '1' } });
+    expect(parseUrl('https://x.test/p?a=1#frag')).toEqual({
+      url: 'https://x.test/p',
+      query: { a: '1' },
+    });
     expect(parseUrl('https://x.test/p#frag?a=1')).toEqual({ url: 'https://x.test/p', query: {} });
   });
 });
@@ -392,7 +440,14 @@ describe('plugins', () => {
   it('compressPlugin output parses back to the same data', () => {
     const pm = new PluginManager();
     pm.register(compressPlugin);
-    const data = { q: 'a&admin=1', path: '/x:y?z', mail: 'me@x.test', sp: 'a b', plus: 'a+b', pct: '100%' };
+    const data = {
+      q: 'a&admin=1',
+      path: '/x:y?z',
+      mail: 'me@x.test',
+      sp: 'a b',
+      plus: 'a+b',
+      pct: '100%',
+    };
     const out = querystring.stringify(data, { plugins: pm });
     expect(out).toBe('q=a%26admin%3D1&path=/x:y?z&mail=me@x.test&sp=a+b&plus=a%2Bb&pct=100%25');
     expect(querystring.parse(out)).toEqual(data);
@@ -448,7 +503,11 @@ describe('schema', () => {
   });
 
   it('object().strict() treats inherited names as unknown keys', () => {
-    const result = q.object().shape({ a: q.string() }).strict().safeParse({ a: 'x', toString: 'y' });
+    const result = q
+      .object()
+      .shape({ a: q.string() })
+      .strict()
+      .safeParse({ a: 'x', toString: 'y' });
     expect(result.success).toBe(false);
   });
 
@@ -484,7 +543,9 @@ describe('security helpers run in linear time', () => {
   });
 
   it('still detects and removes the same markup', () => {
-    expect(detectXSS({ a: '<SCRIPT src=x>', b: 'x onload = y', c: 'data:text/html,hi', d: 'fine' })).toEqual(['a', 'b', 'c']);
+    expect(
+      detectXSS({ a: '<SCRIPT src=x>', b: 'x onload = y', c: 'data:text/html,hi', d: 'fine' })
+    ).toEqual(['a', 'b', 'c']);
     expect(sanitizeInput('a<iframe src=x>bad</iframe>b<IFRAME>c')).toBe('ab&lt;IFRAME&gt;c');
     expect(sanitizeInput('<style>x</style><styles>')).toBe('&lt;styles&gt;');
   });
@@ -500,7 +561,9 @@ describe('security helpers run in linear time', () => {
     const secure = createSecureParser(parse);
     expect(() => secure('__proto__[admin]=true')).toThrow('Prototype pollution detected');
     expect(() => secure('a[constructor][prototype][x]=1')).toThrow('Prototype pollution detected');
-    expect(() => secure('a.__proto__.x=1', { allowDots: true })).toThrow('Prototype pollution detected');
+    expect(() => secure('a.__proto__.x=1', { allowDots: true })).toThrow(
+      'Prototype pollution detected'
+    );
     expect(secure('a=1')).toEqual({ a: '1' });
     expect(createSecureParser(parse, { allowPrototypes: true })('__proto__[x]=1')).toEqual({});
   });

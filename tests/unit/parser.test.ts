@@ -71,15 +71,21 @@ describe('Parser', () => {
 
     describe('array parsing', () => {
       it('should parse arrays with repeat format', () => {
-        expect(parse('foo=1&foo=2&foo=3', { arrayFormat: 'repeat' })).toEqual({ foo: ['1', '2', '3'] });
+        expect(parse('foo=1&foo=2&foo=3', { arrayFormat: 'repeat' })).toEqual({
+          foo: ['1', '2', '3'],
+        });
       });
 
       it('should parse arrays with brackets format', () => {
-        expect(parse('foo[]=1&foo[]=2&foo[]=3', { arrayFormat: 'brackets' })).toEqual({ foo: ['1', '2', '3'] });
+        expect(parse('foo[]=1&foo[]=2&foo[]=3', { arrayFormat: 'brackets' })).toEqual({
+          foo: ['1', '2', '3'],
+        });
       });
 
       it('should parse arrays with indices format', () => {
-        expect(parse('foo[0]=1&foo[1]=2&foo[2]=3', { arrayFormat: 'indices' })).toEqual({ foo: ['1', '2', '3'] });
+        expect(parse('foo[0]=1&foo[1]=2&foo[2]=3', { arrayFormat: 'indices' })).toEqual({
+          foo: ['1', '2', '3'],
+        });
       });
 
       it('should parse arrays with comma format', () => {
@@ -87,11 +93,15 @@ describe('Parser', () => {
       });
 
       it('should parse arrays with separator format', () => {
-        expect(parse('foo=1|2|3', { arrayFormat: 'separator', arrayFormatSeparator: '|' })).toEqual({ foo: ['1', '2', '3'] });
+        expect(parse('foo=1|2|3', { arrayFormat: 'separator', arrayFormatSeparator: '|' })).toEqual(
+          { foo: ['1', '2', '3'] }
+        );
       });
 
       it('should parse arrays with json format', () => {
-        expect(parse('foo=["1","2","3"]', { arrayFormat: 'json' })).toEqual({ foo: ['1', '2', '3'] });
+        expect(parse('foo=["1","2","3"]', { arrayFormat: 'json' })).toEqual({
+          foo: ['1', '2', '3'],
+        });
       });
 
       it('should handle malformed JSON arrays', () => {
@@ -101,7 +111,10 @@ describe('Parser', () => {
 
     describe('type coercion', () => {
       it('should parse numbers when enabled', () => {
-        expect(parse('int=42&float=3.14', { parseNumbers: true })).toEqual({ int: 42, float: 3.14 });
+        expect(parse('int=42&float=3.14', { parseNumbers: true })).toEqual({
+          int: 42,
+          float: 3.14,
+        });
       });
 
       it('should not parse invalid numbers', () => {
@@ -109,23 +122,26 @@ describe('Parser', () => {
       });
 
       it('should parse booleans when enabled', () => {
-        expect(parse('yes=true&no=false', { parseBooleans: true })).toEqual({ yes: true, no: false });
+        expect(parse('yes=true&no=false', { parseBooleans: true })).toEqual({
+          yes: true,
+          no: false,
+        });
       });
 
       it('should parse dates when enabled', () => {
         const result = parse('date=2024-01-01', { parseDates: true });
         expect(result.date).toBeInstanceOf(Date);
-        expect(((result.date as unknown) as Date).toISOString()).toBe('2024-01-01T00:00:00.000Z');
+        expect((result.date as unknown as Date).toISOString()).toBe('2024-01-01T00:00:00.000Z');
       });
 
       it('should handle typeCoercion object', () => {
         const result = parse('num=42&bool=true&date=2024-01-01', {
-          typeCoercion: { numbers: true, booleans: true, dates: true }
+          typeCoercion: { numbers: true, booleans: true, dates: true },
         });
         expect(result).toEqual({
           num: 42,
           bool: true,
-          date: new Date('2024-01-01')
+          date: new Date('2024-01-01'),
         });
       });
     });
@@ -133,19 +149,19 @@ describe('Parser', () => {
     describe('dot notation', () => {
       it('should parse dot notation when enabled', () => {
         expect(parse('user.name=John&user.age=30', { allowDots: true })).toEqual({
-          user: { name: 'John', age: '30' }
+          user: { name: 'John', age: '30' },
         });
       });
 
       it('should not parse dot notation when disabled', () => {
         expect(parse('user.name=John', { allowDots: false })).toEqual({
-          'user.name': 'John'
+          'user.name': 'John',
         });
       });
 
       it('should handle deep nesting with dots', () => {
         expect(parse('a.b.c.d=value', { allowDots: true })).toEqual({
-          a: { b: { c: { d: 'value' } } }
+          a: { b: { c: { d: 'value' } } },
         });
       });
     });
@@ -166,7 +182,9 @@ describe('Parser', () => {
 
     describe('security', () => {
       it('should respect parameter limit', () => {
-        expect(() => parse('a=1&b=2&c=3', { parameterLimit: 2 })).toThrow('Parameter limit exceeded');
+        expect(() => parse('a=1&b=2&c=3', { parameterLimit: 2 })).toThrow(
+          'Parameter limit exceeded'
+        );
       });
 
       it('should respect depth limit without dropping the value (qs semantics)', () => {
@@ -174,7 +192,7 @@ describe('Parser', () => {
         // Segments beyond `depth` are kept as one literal key instead of building empty objects
         // and silently discarding the value.
         expect(parse(deepQuery, { depth: 3, allowDots: false })).toEqual({
-          a: { b: { c: { d: { '[e][f]': 'value' } } } }
+          a: { b: { c: { d: { '[e][f]': 'value' } } } },
         });
       });
     });
@@ -185,10 +203,12 @@ describe('Parser', () => {
       });
 
       it('should interpret numeric entities for iso-8859-1', () => {
-        expect(parse('foo=%26%2365%3B%26%2366%3B%26%2367%3B', { 
-          charset: 'iso-8859-1', 
-          interpretNumericEntities: true 
-        })).toEqual({ foo: 'ABC' });
+        expect(
+          parse('foo=%26%2365%3B%26%2366%3B%26%2367%3B', {
+            charset: 'iso-8859-1',
+            interpretNumericEntities: true,
+          })
+        ).toEqual({ foo: 'ABC' });
       });
     });
 
@@ -217,7 +237,7 @@ describe('Parser', () => {
       const result = parseUrl('https://example.com?foo=bar&baz=qux');
       expect(result).toEqual({
         url: 'https://example.com',
-        query: { foo: 'bar', baz: 'qux' }
+        query: { foo: 'bar', baz: 'qux' },
       });
     });
 
@@ -225,7 +245,7 @@ describe('Parser', () => {
       const result = parseUrl('https://example.com');
       expect(result).toEqual({
         url: 'https://example.com',
-        query: {}
+        query: {},
       });
     });
 
@@ -235,13 +255,13 @@ describe('Parser', () => {
     });
 
     it('should pass options to parser', () => {
-      const result = parseUrl('https://example.com?nums=1&nums=2', { 
+      const result = parseUrl('https://example.com?nums=1&nums=2', {
         arrayFormat: 'repeat',
-        parseNumbers: true 
+        parseNumbers: true,
       });
       expect(result).toEqual({
         url: 'https://example.com',
-        query: { nums: [1, 2] }
+        query: { nums: [1, 2] },
       });
     });
   });
@@ -275,11 +295,11 @@ describe('Parser', () => {
       // Test with malformed input that could produce empty keys
       const result1 = parse('=value');
       expect(result1).toEqual({ '': 'value' });
-      
+
       // Try with completely empty input
       const result2 = parse('');
       expect(result2).toEqual({});
-      
+
       // Try with just delimiters
       const result3 = parse('&&&');
       expect(result3).toEqual({});

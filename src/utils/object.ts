@@ -14,14 +14,23 @@ export function hasOwn(obj: object, key: string): boolean {
  */
 export function setOwn<T extends object>(obj: T, key: string, value: unknown): T {
   if (key === '__proto__') {
-    Object.defineProperty(obj, key, { value, enumerable: true, writable: true, configurable: true });
+    Object.defineProperty(obj, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   } else {
     (obj as Record<string, unknown>)[key] = value;
   }
   return obj;
 }
 
-export function merge(target: Record<string, QueryValue>, source: Record<string, QueryValue>, options: { allowPrototypes?: boolean } = {}): Record<string, QueryValue> {
+export function merge(
+  target: Record<string, QueryValue>,
+  source: Record<string, QueryValue>,
+  options: { allowPrototypes?: boolean } = {}
+): Record<string, QueryValue> {
   if (!source) {
     return target;
   }
@@ -47,7 +56,7 @@ export function merge(target: Record<string, QueryValue>, source: Record<string,
   for (const key of Object.keys(target)) {
     setOwn(mergeTarget, key, target[key]);
   }
-  
+
   if (Array.isArray(source) && !Array.isArray(target)) {
     return source;
   }
@@ -72,7 +81,10 @@ export function merge(target: Record<string, QueryValue>, source: Record<string,
   return mergeTarget;
 }
 
-export function assignSymbols(target: Record<string | symbol, unknown>, source: Record<string | symbol, unknown>): Record<string | symbol, unknown> {
+export function assignSymbols(
+  target: Record<string | symbol, unknown>,
+  source: Record<string | symbol, unknown>
+): Record<string | symbol, unknown> {
   const symbols = Object.getOwnPropertySymbols(source);
   for (const symbol of symbols) {
     target[symbol] = source[symbol];
@@ -86,7 +98,7 @@ export function toPlainObject(obj: unknown): Record<string, unknown> {
   }
 
   const plainObject: Record<string, unknown> = {};
-  
+
   for (const key in obj) {
     if (hasOwn(obj, key)) {
       plainObject[key] = obj[key];
@@ -111,7 +123,7 @@ export function getDepth(obj: unknown, currentDepth = 0): number {
   } else {
     for (const key in obj) {
       if (hasOwn(obj, key)) {
-        const depth = getDepth((obj)[key], currentDepth + 1);
+        const depth = getDepth(obj[key], currentDepth + 1);
         maxDepth = Math.max(maxDepth, depth);
       }
     }
@@ -120,7 +132,11 @@ export function getDepth(obj: unknown, currentDepth = 0): number {
   return maxDepth;
 }
 
-export function flattenObject(obj: Record<string, unknown>, prefix = '', allowDots = false): Record<string, unknown> {
+export function flattenObject(
+  obj: Record<string, unknown>,
+  prefix = '',
+  allowDots = false
+): Record<string, unknown> {
   const flattened: Record<string, unknown> = {};
 
   for (const key in obj) {
@@ -134,7 +150,10 @@ export function flattenObject(obj: Record<string, unknown>, prefix = '', allowDo
         for (let i = 0; i < value.length; i++) {
           const arrayKey = `${newKey}[${i}]`;
           if (isObject(value[i])) {
-            Object.assign(flattened, flattenObject(value[i] as Record<string, unknown>, arrayKey, allowDots));
+            Object.assign(
+              flattened,
+              flattenObject(value[i] as Record<string, unknown>, arrayKey, allowDots)
+            );
           } else {
             flattened[arrayKey] = value[i];
           }
@@ -148,7 +167,10 @@ export function flattenObject(obj: Record<string, unknown>, prefix = '', allowDo
   return flattened;
 }
 
-export function unflattenObject(obj: Record<string, unknown>, allowDots = false): Record<string, unknown> {
+export function unflattenObject(
+  obj: Record<string, unknown>,
+  allowDots = false
+): Record<string, unknown> {
   const result: Record<string, unknown> = {};
 
   for (const key in obj) {
