@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-02
+
 ### Fixed
 - `QueryBuilder#append()` pushed into the existing array in place, so it also changed
   arrays the builder shared with others: the object passed to `QueryBuilder.create()`
