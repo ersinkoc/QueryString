@@ -261,6 +261,11 @@ function sanitizeObjectData(obj: unknown): unknown {
     return obj.map((item) => sanitizeObjectData(item));
   }
 
+  // A Date (parseDates) holds no text to sanitize; walking its (non-existent) keys would turn it into {}.
+  if (obj instanceof Date) {
+    return obj;
+  }
+
   const sanitized: Record<string, unknown> = {};
   for (const key in obj) {
     if (hasOwn(obj, key)) {

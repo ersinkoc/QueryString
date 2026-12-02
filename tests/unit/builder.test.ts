@@ -102,6 +102,22 @@ describe('QueryBuilder', () => {
     });
   });
 
+  describe('append does not mutate shared arrays', () => {
+    it('leaves the object passed to create() untouched', () => {
+      const source = { tags: ['a'] };
+      const builder = QueryBuilder.create(source).append('tags', 'b');
+      expect(source.tags).toEqual(['a']);
+      expect(builder.get('tags')).toEqual(['a', 'b']);
+    });
+
+    it('leaves the builder copied by from() untouched', () => {
+      const original = QueryBuilder.from('tags=x&tags=y');
+      const copy = QueryBuilder.from(original).append('tags', 'z');
+      expect(original.build()).toBe('tags=x&tags=y');
+      expect(copy.build()).toBe('tags=x&tags=y&tags=z');
+    });
+  });
+
   describe('enumeration methods', () => {
     let builder: QueryBuilder;
 

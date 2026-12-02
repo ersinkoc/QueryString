@@ -64,7 +64,8 @@ export class QueryBuilder {
     if (existing === undefined) {
       setOwn(this.query, key, value);
     } else if (Array.isArray(existing)) {
-      existing.push(value as Primitive);
+      // A new array: the existing one may be shared with the caller's object or another builder.
+      setOwn(this.query, key, [...existing, value as Primitive]);
     } else {
       setOwn(this.query, key, [existing as Primitive, value as Primitive]);
     }

@@ -337,6 +337,16 @@ describe('Security', () => {
       expect(result.comment).not.toContain('<script>');
     });
 
+    it('keeps Date values (parseDates) when sanitizing', () => {
+      const iso = '2024-01-02T03:04:05.000Z';
+      const result = createSecureParser({ sanitize: true })(`d=${iso}&a[d]=${iso}&s=<b>`, { parseDates: true });
+      expect(result.d).toBeInstanceOf(Date);
+      expect((result.d as unknown as Date).toISOString()).toBe(iso);
+      expect((result.a as Record<string, unknown>).d).toBeInstanceOf(Date);
+      expect(result.s).toBe('&lt;b&gt;');
+      expect(secureStringify(parse(`d=${iso}`, { parseDates: true }), { sanitize: true })).toBe(`{"d":"${iso}"}`);
+    });
+
     it('should combine multiple security checks', () => {
       const secureParser = createSecureParser(parse, {
         maxKeys: 10,

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `QueryBuilder#append()` pushed into the existing array in place, so it also changed
+  arrays the builder shared with others: the object passed to `QueryBuilder.create()`
+  or added with `addArray()`, and the builder a copy was made from with
+  `QueryBuilder.from(builder)`, `pick()` or `filter()`. It now stores a new array.
+- `createSecureParser({ sanitize: true })` and `secureStringify(obj, { sanitize: true })`
+  turned `Date` values (for example from `parseDates: true`) into empty objects `{}`.
+  Dates are now kept as they are.
+
 ## [1.2.0] - 2026-12-02
 
 ### Changed
