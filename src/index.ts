@@ -78,7 +78,7 @@ export const querystring = {
 
   createSecureParser: (options?: SecurityOptions): ((input: string, options?: ParseOptions) => ParsedQuery) => createSecureParser(_parse, options),
 
-  version: '1.2.1',
+  version: '1.3.0',
 };
 
 export default querystring;
