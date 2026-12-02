@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
 ### Changed
 - The package is now `"type": "module"`. The ESM build moved from `dist/index.mjs` to
   `dist/index.js` (types `dist/index.d.ts`) and the CommonJS build from `dist/index.js`
