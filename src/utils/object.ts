@@ -109,22 +109,23 @@ export function toPlainObject(obj: unknown): Record<string, unknown> {
 }
 
 export function getDepth(obj: unknown, currentDepth = 0): number {
-  if (!isObject(obj) && !Array.isArray(obj)) {
-    return currentDepth;
-  }
-
+  // Iterative, so a hostile, deeply nested input cannot overflow the call stack.
   let maxDepth = currentDepth;
+  const stack: Array<[unknown, number]> = [[obj, currentDepth]];
 
-  if (Array.isArray(obj)) {
-    for (const item of obj) {
-      const depth = getDepth(item, currentDepth + 1);
-      maxDepth = Math.max(maxDepth, depth);
-    }
-  } else {
-    for (const key in obj) {
-      if (hasOwn(obj, key)) {
-        const depth = getDepth(obj[key], currentDepth + 1);
-        maxDepth = Math.max(maxDepth, depth);
+  while (stack.length > 0) {
+    const [value, depth] = stack.pop()!;
+    maxDepth = Math.max(maxDepth, depth);
+
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        stack.push([item, depth + 1]);
+      }
+    } else if (isObject(value)) {
+      for (const key in value) {
+        if (hasOwn(value, key)) {
+          stack.push([value[key], depth + 1]);
+        }
       }
     }
   }

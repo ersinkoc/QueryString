@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `createSecureParser()`: input nested far beyond `maxDepth` (possible with the parse option
+  `depth: Infinity`) threw `RangeError: Maximum call stack size exceeded` instead of
+  `Security validation failed: Object too deep`. The depth is now measured iteratively and
+  checked before the recursive checks and the sanitizer.
+
 ## [1.3.1] - 2026-12-02
 
 ## [1.3.0] - 2026-12-02

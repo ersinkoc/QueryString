@@ -388,4 +388,23 @@ describe('Security', () => {
       expect(result).toEqual({ safe: 'value', another: 'test' });
     });
   });
+
+  describe('deeply nested input', () => {
+    const deep = (levels: number) => `a${'[b]'.repeat(levels)}=1`;
+
+    it.each([false, true])(
+      'reports "too deep" instead of overflowing the stack (sanitize: %s)',
+      (sanitize) => {
+        const secureParser = createSecureParser({ maxDepth: 10, sanitize });
+        expect(() => secureParser(deep(5000), { depth: Infinity })).toThrow(
+          'Security validation failed: Object too deep: 5001 levels (max: 10)'
+        );
+      }
+    );
+
+    it('still accepts input within the depth limit', () => {
+      const secureParser = createSecureParser({ maxDepth: 10 });
+      expect(secureParser(deep(3), { depth: Infinity })).toEqual({ a: { b: { b: { b: '1' } } } });
+    });
+  });
 });

@@ -307,6 +307,16 @@ export function createSecureParser(
 
     let result = baseParser(input, options);
 
+    // Check the depth first (iteratively): the other checks and the sanitizer recurse, so an
+    // input nested far beyond the limit would overflow the stack before being reported.
+    const maxDepth = securityOptions.maxDepth ?? 10;
+    const depth = getDepth(result);
+    if (depth > maxDepth) {
+      throw new Error(
+        `Security validation failed: Object too deep: ${depth} levels (max: ${maxDepth})`
+      );
+    }
+
     if (securityOptions.sanitize) {
       result = sanitizeObjectData(result) as ParsedQuery;
     }
