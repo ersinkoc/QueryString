@@ -14,6 +14,7 @@ import {
   type SchemaValidationResult,
 } from './types';
 import { hasOwn, setOwn } from './utils/object';
+import { hasRealCalendarDay } from './utils/encoding';
 
 abstract class BaseSchemaImpl<T> implements BaseSchema<T> {
   abstract type: string;
@@ -361,6 +362,8 @@ class DateSchemaImpl extends BaseSchemaImpl<Date> implements DateSchema {
 
     if (value instanceof Date) {
       date = value;
+    } else if (typeof value === 'string' && !hasRealCalendarDay(value)) {
+      throw new Error('Invalid date');
     } else if (typeof value === 'string' || typeof value === 'number') {
       date = new Date(value);
     } else {

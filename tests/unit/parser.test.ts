@@ -134,6 +134,16 @@ describe('Parser', () => {
         expect((result.date as unknown as Date).toISOString()).toBe('2024-01-01T00:00:00.000Z');
       });
 
+      it('keeps impossible calendar dates as strings (was: 2024-02-30 became 2024-03-01)', () => {
+        const result = parse('a=2024-02-30&b=2023-02-29&c=2024-04-31T10:00:00Z&d=2024-02-29', {
+          parseDates: true,
+        });
+        expect(result.a).toBe('2024-02-30');
+        expect(result.b).toBe('2023-02-29');
+        expect(result.c).toBe('2024-04-31T10:00:00Z');
+        expect((result.d as unknown as Date).toISOString()).toBe('2024-02-29T00:00:00.000Z');
+      });
+
       it('should handle typeCoercion object', () => {
         const result = parse('num=42&bool=true&date=2024-01-01', {
           typeCoercion: { numbers: true, booleans: true, dates: true },

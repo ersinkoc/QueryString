@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `parseDates` (and `typeCoercion` dates) turned impossible calendar dates into a different
+  date: `d=2024-02-30` parsed to `2024-03-01`, `2023-02-29` to `2023-03-01`, `2024-04-31` to
+  `2024-05-01`, because `new Date()` rolls the day over. Such values now stay strings, and
+  `q.date()` rejects them with `Invalid date`.
+
 ## [1.3.2] - 2026-12-03
 
 ### Fixed

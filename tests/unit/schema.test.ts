@@ -229,6 +229,12 @@ describe('Schema Validation', () => {
       expect(() => dateSchema.parse({})).toThrow('Expected date');
     });
 
+    it('rejects impossible calendar dates instead of rolling them over (was: 2024-03-01)', () => {
+      expect(() => dateSchema.parse('2024-02-30')).toThrow('Invalid date');
+      expect(() => dateSchema.parse('1900-02-29')).toThrow('Invalid date');
+      expect(dateSchema.parse('2000-02-29').toISOString()).toBe('2000-02-29T00:00:00.000Z');
+    });
+
     it('should validate min date', () => {
       const minDate = new Date('2024-01-01');
       const schema = q.date().min(minDate);

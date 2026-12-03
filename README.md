@@ -72,7 +72,7 @@ querystring.parse(query: string, options?: ParseOptions): ParsedQuery
 - `parameterLimit` (number): Maximum number of `&`-separated parts; more throws `Parameter limit exceeded` (default: 1000)
 - `parseNumbers` (boolean): Parse numeric values (default: false)
 - `parseBooleans` (boolean): Parse boolean values (default: false)
-- `parseDates` (boolean): Parse ISO date strings (default: false)
+- `parseDates` (boolean): Parse ISO date strings (default: false). Values that are not a real calendar day, such as `2024-02-30`, stay strings
 - `allowDots` (boolean): Enable dot notation in addition to brackets (default: false)
 - `allowPrototypes` (boolean): Keep keys named like `Object.prototype` members (`toString`, `hasOwnProperty`, `constructor`, ...). By default they are dropped, as in `qs`. `__proto__` is always dropped (default: false)
 - `plainObjects` (boolean): Build objects with a `null` prototype (default: false)

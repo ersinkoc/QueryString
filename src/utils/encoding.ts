@@ -254,8 +254,26 @@ export function isValidDate(date: unknown): date is Date {
   return date instanceof Date && !isNaN(date.getTime());
 }
 
+/**
+ * False when `str` starts with a `YYYY-MM-DD` that is not a real calendar day
+ * (`2024-02-30`, `2023-02-29`): `new Date()` would roll it over into the next month.
+ */
+export function hasRealCalendarDay(str: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+  if (!match) {
+    return true;
+  }
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  // Day 0 of the next month is the last day of this one (setUTCFullYear: no 19xx mapping of years < 100).
+  const lastDay = new Date(0);
+  lastDay.setUTCFullYear(Number(match[1]), month, 0);
+  const daysInMonth = lastDay.getUTCDate();
+  return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth;
+}
+
 export function tryParseDate(str: string): Date | string {
-  if (!/^\d{4}-\d{2}-\d{2}/.test(str)) {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(str) || !hasRealCalendarDay(str)) {
     return str;
   }
 
