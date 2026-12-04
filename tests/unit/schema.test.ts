@@ -691,3 +691,16 @@ describe('Schema Validation', () => {
     });
   });
 });
+
+describe('object shape keys named like Object.prototype members', () => {
+  it('treats an absent key as undefined instead of the inherited member', () => {
+    const s = q.object().shape({
+      constructor: q.string().optional(),
+      valueOf: q.string().default('v'),
+    });
+    const out = s.parse({});
+    expect(out.constructor).toBeUndefined();
+    expect(out.valueOf).toBe('v');
+    expect(s.parse({ constructor: 'x', valueOf: 'y' })).toEqual({ constructor: 'x', valueOf: 'y' });
+  });
+});

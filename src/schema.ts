@@ -496,8 +496,10 @@ class ObjectSchemaImpl<T extends Record<string, unknown>>
 
     if (this._shape) {
       for (const [key, schema] of Object.entries(this._shape)) {
+        // An absent key must not pick up an Object.prototype member (`constructor`, `toString`, ...).
+        const present = hasOwn(input, key) || !(key in Object.prototype);
         try {
-          result[key] = schema.parse(input[key]);
+          result[key] = schema.parse(present ? input[key] : undefined);
         } catch (error) {
           // eslint-disable-next-line preserve-caught-error -- the message carries the cause; a `cause` property would change the 1.x error
           throw new Error(

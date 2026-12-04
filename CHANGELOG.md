@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `q.object().shape()` / `schema()`: a shape key named like an `Object.prototype` member
+  (`constructor`, `toString`, `valueOf`, ...) that was absent from the input was read from the
+  prototype, so `q.string().optional()` or `.default()` failed with
+  `Invalid value for key "constructor": Expected string, got function`. Such absent keys are now
+  `undefined`, like any other absent key.
+
 ## [1.3.3] - 2026-12-04
 
 ### Fixed
