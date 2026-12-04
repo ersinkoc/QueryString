@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   date: `d=2024-02-30` parsed to `2024-03-01`, `2023-02-29` to `2023-03-01`, `2024-04-31` to
   `2024-05-01`, because `new Date()` rolls the day over. Such values now stay strings, and
   `q.date()` rejects them with `Invalid date`.
+- `QueryBuilder`: an option passed as `undefined` to `toString()`, `build()`, `toUrl()`,
+  `buildUrl()` or `QueryBuilder.from(builder, options)` erased the builder's own option.
+  `new QueryBuilder({ encode: false }).toString({ encode: undefined })` encoded the
+  values, and `QueryBuilder.from(builder, { baseUrl: undefined }).toUrl()` threw
+  `No base URL provided`. Undefined options now keep the builder's value.
 
 ## [1.3.2] - 2026-12-03
 

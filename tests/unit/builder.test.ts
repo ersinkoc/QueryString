@@ -393,4 +393,22 @@ describe('QueryBuilder', () => {
       expect(builder.toObject()).toEqual({});
     });
   });
+
+  describe('per-call options set to undefined', () => {
+    it('keep the builder options', () => {
+      const builder = new QueryBuilder({ encode: false, addQueryPrefix: true }).set('q', 'a b');
+
+      expect(builder.toString({ encode: undefined, addQueryPrefix: undefined })).toBe('?q=a b');
+      expect(builder.toUrl('https://x.test', { encode: undefined })).toBe('https://x.test?q=a b');
+      expect(builder.toString({ encode: true })).toBe('?q=a%20b');
+    });
+
+    it('keep the source baseUrl in from()', () => {
+      const source = new QueryBuilder({ baseUrl: 'https://x.test/p' }).set('a', '1');
+
+      expect(QueryBuilder.from(source, { baseUrl: undefined }).toUrl()).toBe(
+        'https://x.test/p?a=1'
+      );
+    });
+  });
 });

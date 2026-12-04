@@ -8,6 +8,22 @@ import { stringify, stringifyUrl } from './stringifier';
 import { parse, parseUrl } from './parser';
 import { isObject, merge, hasOwn, setOwn } from './utils/object';
 
+/**
+ * `{ ...base, ...overrides }`, except that a key passed as `undefined` in
+ * `overrides` keeps the builder's own value instead of erasing it.
+ */
+function withOverrides<T extends object>(base: T, overrides?: T): T {
+  const result = { ...base };
+  if (overrides) {
+    for (const key of Object.keys(overrides) as Array<keyof T>) {
+      if (overrides[key] !== undefined) {
+        result[key] = overrides[key];
+      }
+    }
+  }
+  return result;
+}
+
 export class QueryBuilder {
   private query: ParsedQuery = {};
   private options: QueryBuilderOptions;
@@ -30,7 +46,7 @@ export class QueryBuilder {
       builder.query = parse(input, options);
     } else if (input instanceof QueryBuilder) {
       builder.query = { ...input.query };
-      builder.options = { ...input.options, ...options };
+      builder.options = withOverrides(input.options, options);
     } else if (isObject(input)) {
       builder.query = { ...input };
     }
@@ -176,7 +192,7 @@ export class QueryBuilder {
   }
 
   toString(options?: StringifyOptions): string {
-    return stringify(this.query, { ...this.options, ...options });
+    return stringify(this.query, withOverrides(this.options, options));
   }
 
   toUrl(url?: string, options?: StringifyOptions): string {
@@ -186,7 +202,7 @@ export class QueryBuilder {
       throw new Error('No base URL provided');
     }
 
-    return stringifyUrl(baseUrl, this.query, { ...this.options, ...options });
+    return stringifyUrl(baseUrl, this.query, withOverrides(this.options, options));
   }
 
   build(options?: StringifyOptions): string {
